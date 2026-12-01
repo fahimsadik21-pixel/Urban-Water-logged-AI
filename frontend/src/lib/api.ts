@@ -94,3 +94,57 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
+
+export async function apiFetchBlob(path: string, signal?: AbortSignal): Promise<Blob> {
+  const headers = new Headers();
+  const token = typeof window !== 'undefined' ? localStorage.getItem('uwai_token') : null;
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  const primaryUrl = API_BASE_URL ? `${API_BASE_URL}${cleanPath}` : cleanPath;
+  const fallbackUrl = API_BASE_URL ? cleanPath : `${RENDER_BACKEND}${cleanPath}`;
+
+  let response: Response;
+  try {
+    response = await fetch(primaryUrl, {
+      headers,
+      credentials: 'include',
+      signal,
+    });
+    if (!response.ok && (response.status >= 500 || response.status === 404) && primaryUrl !== fallbackUrl) {
+      try {
+        const altResponse = await fetch(fallbackUrl, {
+          headers,
+          credentials: 'include',
+          signal,
+        });
+        if (altResponse.ok) {
+          response = altResponse;
+        }
+      } catch {
+        // keep primary response
+      }
+    }
+  } catch (err: any) {
+    if (err?.name === 'AbortError') throw err;
+    if (primaryUrl !== fallbackUrl) {
+      response = await fetch(fallbackUrl, {
+        headers,
+        credentials: 'include',
+        signal,
+      });
+    } else {
+      throw err;
+    }
+  }
+
+  if (!response.ok) {
+    throw new ApiError(`Image fetch failed with HTTP ${response.status}`, response.status);
+  }
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.startsWith('image/')) {
+    throw new ApiError(`Unexpected media content-type: ${contentType || 'unknown'}`, 415);
+  }
+  return response.blob();
+}

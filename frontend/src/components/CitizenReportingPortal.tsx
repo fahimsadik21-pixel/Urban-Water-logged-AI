@@ -225,17 +225,17 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
   });
 
   return (
-    <div className="flex flex-col h-full w-full bg-[#F5F0E6] overflow-y-auto text-[#263238] p-4 md:p-6 animate-fade-in">
+    <div className="flex flex-col h-full w-full bg-[#02140d] overflow-y-auto text-[#eafff3] p-4 md:p-6 animate-fade-in">
       {/* Tab Switcher */}
       <div className="max-w-2xl mx-auto w-full mb-6">
-        <div className="flex rounded-2xl bg-[#FFFDF8] border border-[#DDD6C8] p-1.5 shadow-sm">
+        <div className="flex rounded-2xl bg-[#062218] border border-[#133e2d] p-1.5 shadow-sm">
           <button
             type="button"
             onClick={() => setActiveTab('report')}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 ${
+            className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
               activeTab === 'report'
-                ? 'bg-[#173D35] text-[#FFFDF8] shadow-xs'
-                : 'text-[#66706B] hover:text-[#263238]'
+                ? 'bg-[#0b4b34] text-[#eafff3] border border-[#2bd598]/40 shadow-xs'
+                : 'text-[#8db29f] hover:text-[#eafff3]'
             }`}
           >
             <Camera className="w-4 h-4" />
@@ -244,10 +244,10 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
           <button
             type="button"
             onClick={() => setActiveTab('roads')}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 ${
+            className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
               activeTab === 'roads'
-                ? 'bg-[#173D35] text-[#FFFDF8] shadow-xs'
-                : 'text-[#66706B] hover:text-[#263238]'
+                ? 'bg-[#0b4b34] text-[#eafff3] border border-[#2bd598]/40 shadow-xs'
+                : 'text-[#8db29f] hover:text-[#eafff3]'
             }`}
           >
             <Navigation className="w-4 h-4" />
@@ -256,10 +256,10 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
           <button
             type="button"
             onClick={() => setActiveTab('track')}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 ${
+            className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
               activeTab === 'track'
-                ? 'bg-[#173D35] text-[#FFFDF8] shadow-xs'
-                : 'text-[#66706B] hover:text-[#263238]'
+                ? 'bg-[#0b4b34] text-[#eafff3] border border-[#2bd598]/40 shadow-xs'
+                : 'text-[#8db29f] hover:text-[#eafff3]'
             }`}
           >
             <Search className="w-4 h-4" />
@@ -271,13 +271,13 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
       {/* TAB 1: REPORT SUBMISSION */}
       {activeTab === 'report' && (
         <div className="max-w-xl mx-auto w-full">
-          <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-3xl p-6 shadow-sm gov-card-hover space-y-5">
+          <div className="bg-[#062218] border border-[#133e2d] rounded-3xl p-6 shadow-sm gov-card-hover space-y-5">
             <div>
-              <h3 className="text-base font-extrabold text-[#263238] flex items-center gap-2">
-                <Waves className="w-5 h-5 text-[#173D35]" />
+              <h3 className="text-base font-extrabold text-[#eafff3] flex items-center gap-2">
+                <Waves className="w-5 h-5 text-[#2bd598]" />
                 {bn ? 'নাগরিক জলজট ও বর্জ্য রিপোর্ট দাখিল' : 'Report Waterlogging & Drainage Obstruction'}
               </h3>
-              <p className="text-xs text-[#66706B] mt-1">
+              <p className="text-xs text-[#8db29f] mt-1">
                 {bn
                   ? 'ঢাকা শহরের জলাবদ্ধতা ও বর্জ্য রিপোর্ট করুন। আপনার ছবি অফ-চেইনে সংরক্ষিত হয়ে অপারেটর কমান্ডে সরাসরি পাঠানো হবে।'
                   : 'Help Dhaka authorities respond faster. Photos stay off-chain; audit ledger stores cryptographic hashes.'}
@@ -285,27 +285,27 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
             </div>
 
             {errorMsg && (
-              <div className="p-3 rounded-xl bg-[#B85042]/10 border border-[#B85042]/30 text-[#B85042] text-xs">
+              <div className="p-3 rounded-xl bg-red-500/15 border border-red-400/35 text-[#f87171] text-xs">
                 {errorMsg}
               </div>
             )}
 
             {submitResult ? (
-              <div className="p-5 rounded-2xl bg-[#5D7A4E]/10 border border-[#5D7A4E]/30 space-y-4 animate-fade-in">
+              <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-400/35 space-y-4 animate-fade-in">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-[#5D7A4E] font-bold text-sm">
-                    <CheckCircle2 className="w-5 h-5 text-[#5D7A4E]" />
+                  <div className="flex items-center gap-2 text-[#34d399] font-bold text-sm">
+                    <CheckCircle2 className="w-5 h-5 text-[#34d399]" />
                     {bn ? 'রিপোর্ট সফলভাবে গৃহীত হয়েছে' : 'Report Successfully Submitted'}
                   </div>
-                  <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#5D7A4E]/15 text-[#24574C] border border-[#5D7A4E]/30 font-bold">
+                  <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-[#34d399] border border-emerald-400/35 font-bold">
                     {submitResult.credibility_band} Credibility
                   </span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-white border border-[#DDD6C8] flex items-center justify-between">
+                <div className="p-3 rounded-xl bg-[#041911] border border-[#133e2d] flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] text-[#66706B] block font-mono">TRACKING ID</span>
-                    <span className="text-sm font-mono font-bold text-[#173D35]">{submitResult.tracking_id}</span>
+                    <span className="text-[10px] text-[#8db29f] block font-mono">TRACKING ID</span>
+                    <span className="text-sm font-mono font-bold text-[#2bd598]">{submitResult.tracking_id}</span>
                   </div>
                   <button
                     onClick={() => {
@@ -313,7 +313,7 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                       setCopiedId(true);
                       setTimeout(() => setCopiedId(false), 2000);
                     }}
-                    className="p-2 rounded-lg bg-[#F5F0E6] hover:bg-[#DDD6C8] text-[#263238] border border-[#DDD6C8] text-xs font-semibold flex items-center gap-1.5 transition"
+                    className="p-2 rounded-lg bg-[#062218] hover:bg-[#0b3324] text-[#eafff3] border border-[#133e2d] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
                   >
                     <Copy className="w-3.5 h-3.5" />
                     {copiedId ? (bn ? 'কপি হয়েছে!' : 'Copied!') : bn ? 'কপি' : 'Copy'}
@@ -322,9 +322,9 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
 
                 {/* Gemini AI Summary Pill */}
                 {submitResult.gemini_analysis && (
-                  <div className="p-3 rounded-xl bg-[#173D35]/10 border border-[#173D35]/20 text-[#173D35] text-xs space-y-1">
+                  <div className="p-3 rounded-xl bg-[#2bd598]/10 border border-[#2bd598]/25 text-[#2bd598] text-xs space-y-1">
                     <div className="flex items-center gap-1.5 font-bold text-[11px]">
-                      <Sparkles className="w-3.5 h-3.5 text-[#173D35]" />
+                      <Sparkles className="w-3.5 h-3.5 text-[#2bd598]" />
                       {submitResult.gemini_analysis.provider === 'gemini'
                         ? bn
                           ? 'জেমিনাই ভিশন এআই চাক্ষুষ বিশ্লেষণ (পরামর্শমূলক)'
@@ -333,7 +333,7 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                         ? 'সিমুলেশন / নিয়ম-ভিত্তিক বিশ্লেষণ'
                         : 'Simulation / Rule-Based Analysis'}
                     </div>
-                    <p className="text-[11px] text-[#263238]">
+                    <p className="text-[11px] text-[#cbe4d6]">
                       {bn
                         ? submitResult.gemini_analysis.analysis_summary_bn || submitResult.gemini_analysis.analysis_summary_en
                         : submitResult.gemini_analysis.analysis_summary_en}
@@ -342,32 +342,32 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                 )}
 
                 {/* Credibility Explanation */}
-                <div className="text-xs text-[#263238] space-y-1 bg-[#F5F0E6] p-3 rounded-xl border border-[#DDD6C8]">
-                  <span className="font-bold text-[#263238] text-[11px] block">
+                <div className="text-xs text-[#eafff3] space-y-1 bg-[#041911] p-3 rounded-xl border border-[#133e2d]">
+                  <span className="font-bold text-[#eafff3] text-[11px] block">
                     {bn ? 'বিশ্বাসযোগ্যতা ও প্রমাণের ভিত্তি:' : 'Credibility Assessment Breakdown:'}
                   </span>
-                  <p className="text-[11px] text-[#66706B]">
+                  <p className="text-[11px] text-[#8db29f]">
                     {bn ? submitResult.credibility_explanation_bn : submitResult.credibility_explanation_en}
                   </p>
                 </div>
 
                 {/* Citizen Guidance & Next Steps */}
-                <div className="p-3.5 rounded-xl bg-[#FFFDF8] border border-[#DDD6C8] text-xs space-y-2">
-                  <span className="font-bold text-[#8c6722] flex items-center gap-1.5 text-xs">
-                    <AlertTriangle className="w-4 h-4 text-[#8c6722]" />
+                <div className="p-3.5 rounded-xl bg-[#041911] border border-[#133e2d] text-xs space-y-2">
+                  <span className="font-bold text-[#facc15] flex items-center gap-1.5 text-xs">
+                    <AlertTriangle className="w-4 h-4 text-[#facc15]" />
                     {bn ? 'নাগরিকদের জন্য পরবর্তী করণীয় (Next Steps):' : 'Recommended Next Steps for Citizens:'}
                   </span>
-                  <div className="space-y-1 text-[#66706B] text-[11px]">
+                  <div className="space-y-1 text-[#8db29f] text-[11px]">
                     <p>
-                      • <strong className="text-[#263238]">{bn ? 'এই রাস্তা এড়িয়ে চলুন:' : 'Avoid this route:'}</strong>{' '}
+                      • <strong className="text-[#eafff3]">{bn ? 'এই রাস্তা এড়িয়ে চলুন:' : 'Avoid this route:'}</strong>{' '}
                       {bn ? 'পানি নিষ্কাশন ও ড্রেন ক্লিয়ার না হওয়া পর্যন্ত বিকল্প নিরাপদ পথ ব্যবহার করুন।' : 'Use alternative diversion routes until water recedes.'}
                     </p>
                     <p>
-                      • <strong className="text-[#263238]">{bn ? 'অপারেশন টিমের রেসপন্স:' : 'Response in progress:'}</strong>{' '}
+                      • <strong className="text-[#eafff3]">{bn ? 'অপারেশন টিমের রেসপন্স:' : 'Response in progress:'}</strong>{' '}
                       {bn ? 'আপনার রিপোর্টটি আঞ্চলিক হাইড্রোলজিক্যাল অ্যানালিস্ট ও পাম্প কন্ট্রোল কিউতে পাঠানো হয়েছে।' : 'Report forwarded to Regional Operations Analyst queue.'}
                     </p>
                     <p>
-                      • <strong className="text-[#263238]">{bn ? 'ট্র্যাকিং আইডি সংরক্ষণ করুন:' : 'Save Tracking ID:'}</strong>{' '}
+                      • <strong className="text-[#eafff3]">{bn ? 'ট্র্যাকিং আইডি সংরক্ষণ করুন:' : 'Save Tracking ID:'}</strong>{' '}
                       {bn ? '"রিপোর্ট ট্র্যাক করুন" ট্যাবে যেকোনো সময় সর্বশেষ অগ্রগতি দেখতে পারবেন।' : 'Track live status anytime via the Track Status tab.'}
                     </p>
                   </div>
@@ -376,7 +376,7 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                 <button
                   type="button"
                   onClick={() => setSubmitResult(null)}
-                  className="w-full py-2.5 rounded-xl bg-[#173D35] hover:bg-[#24574C] text-[#FFFDF8] font-bold text-xs shadow-xs transition"
+                  className="w-full py-2.5 rounded-xl bg-[#0b4b34] hover:bg-[#106647] border border-[#2bd598]/40 text-[#eafff3] font-bold text-xs shadow-xs transition cursor-pointer"
                 >
                   {bn ? 'আরেকটি রিপোর্ট দাখিল করুন' : 'Submit Another Report'}
                 </button>
@@ -385,14 +385,14 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
               <form onSubmit={handleFormSubmit} className="space-y-4 text-xs">
                 {/* Location Select */}
                 <div>
-                  <label className="block text-[#263238] font-bold mb-1.5 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#173D35]" />
+                  <label className="block text-[#eafff3] font-bold mb-1.5 flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-[#2bd598]" />
                     {bn ? 'ঢাকা অবস্থান নির্বাচন করুন *' : 'Select Monitored Dhaka Location *'}
                   </label>
                   <select
                     value={selectedLocation}
                     onChange={(e) => setSelectedLocation(e.target.value)}
-                    className="w-full bg-[#FFFDF8] border border-[#DDD6C8] rounded-xl p-2.5 text-[#263238] font-medium focus:outline-none focus:border-[#173D35]"
+                    className="w-full bg-[#041911] border border-[#133e2d] rounded-xl p-2.5 text-[#eafff3] font-medium focus:outline-none focus:border-[#2bd598]"
                   >
                     {monitoredLocations.map((loc: any) => {
                       const locId = loc.id || loc.location_id;
@@ -410,7 +410,7 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                 {/* Description */}
                 <div>
                   <div className="flex justify-between items-center mb-1.5">
-                    <label className="text-[#263238] font-bold">
+                    <label className="text-[#eafff3] font-bold">
                       {bn ? 'বিবরণ লিখুন (বাংলা বা ইংরেজি) *' : 'Description (Bangla or English) *'}
                     </label>
                     <div className="flex gap-2">
@@ -421,7 +421,7 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                             'মিরপুর ১০ মোড়ে কোমর সমান পানি এবং ড্রেনের মুখে প্রচুর প্লাস্টিক বর্জ্য জমে আছে। যান চলাচল বন্ধ!'
                           )
                         }
-                        className="text-[10px] text-[#173D35] font-semibold hover:underline"
+                        className="text-[10px] text-[#2bd598] font-semibold hover:underline cursor-pointer"
                       >
                         {bn ? 'নমুনা বাংলা' : 'Sample BN'}
                       </button>
@@ -432,7 +432,7 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                             'Severe waterlogging on Dhanmondi 27. Water is knee-deep and traffic blocked.'
                           )
                         }
-                        className="text-[10px] text-[#173D35] font-semibold hover:underline"
+                        className="text-[10px] text-[#2bd598] font-semibold hover:underline cursor-pointer"
                       >
                         {bn ? 'নমুনা ইংরেজি' : 'Sample EN'}
                       </button>
@@ -447,20 +447,20 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                         ? 'রাস্তার পানির আনুমানিক গভীরতা, ল্যান্ডমার্ক বা সমস্যার বিবরণ দিন…'
                         : 'Describe water depth, landmarks, and road situation…'
                     }
-                    className="w-full bg-[#FFFDF8] border border-[#DDD6C8] rounded-xl p-3 text-[#263238] placeholder-[#8C9893] focus:outline-none focus:border-[#173D35]"
+                    className="w-full bg-[#041911] border border-[#133e2d] rounded-xl p-3 text-[#eafff3] placeholder-[#6b8e7b] focus:outline-none focus:border-[#2bd598]"
                   />
                 </div>
 
                 {/* Severity Selection */}
                 <div>
-                  <label className="block text-[#263238] font-bold mb-1.5 flex items-center justify-between text-xs">
+                  <label className="block text-[#eafff3] font-bold mb-1.5 flex items-center justify-between text-xs">
                     <span>{bn ? 'আনুমানিক গভীরতা ও তীব্রতা (উভয় রঙ ও চিহ্ন দ্বারা চিহ্নিত):' : 'Estimated Water Severity (Multi-cue):'}</span>
                   </label>
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { val: 'Watch', icon: AlertTriangle, label: 'Watch / Ankle (<10cm)', label_bn: 'সতর্কতা / গোড়ালি (<১০ সেমি)', color: 'text-yellow-700 border-yellow-500/50 bg-yellow-500/15' },
-                      { val: 'Waterlogged', icon: Waves, label: 'Waterlogged / Knee (10-30cm)', label_bn: 'জলাবদ্ধতা / হাঁটু (১০-৩০ সেমি)', color: 'text-amber-700 border-amber-500/50 bg-amber-500/15' },
-                      { val: 'Severe', icon: ShieldAlert, label: 'Severe / Waist (>30cm)', label_bn: 'গুরুতর / কোমর (>৩০ সেমি)', color: 'text-rose-700 border-rose-500/50 bg-rose-500/15' },
+                      { val: 'Watch', icon: AlertTriangle, label: 'Watch / Ankle (<10cm)', label_bn: 'সতর্কতা / গোড়ালি (<১০ সেমি)', color: 'text-[#facc15] border-amber-400/60 bg-amber-500/15' },
+                      { val: 'Waterlogged', icon: Waves, label: 'Waterlogged / Knee (10-30cm)', label_bn: 'জলাবদ্ধতা / হাঁটু (১০-৩০ সেমি)', color: 'text-[#fb923c] border-orange-400/60 bg-orange-500/15' },
+                      { val: 'Severe', icon: ShieldAlert, label: 'Severe / Waist (>30cm)', label_bn: 'গুরুতর / কোমর (>৩০ সেমি)', color: 'text-[#f87171] border-red-400/60 bg-red-500/15' },
                     ].map((item) => {
                       const Icon = item.icon;
                       const isSel = severity === item.val;
@@ -469,10 +469,10 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                           key={item.val}
                           type="button"
                           onClick={() => setSeverity(item.val)}
-                          className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition font-semibold text-[11px] ${
+                          className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition font-semibold text-[11px] cursor-pointer ${
                             isSel
-                              ? `${item.color} shadow-sm ring-2 ring-[#173D35]`
-                              : 'bg-white border-[#DDD6C8] text-[#66706B] hover:text-[#263238] hover:border-[#173D35]'
+                              ? `${item.color} shadow-sm ring-2 ring-[#2bd598]/60`
+                              : 'bg-[#041911] border-[#133e2d] text-[#8db29f] hover:text-[#eafff3] hover:border-[#2bd598]/50'
                           }`}
                         >
                           <Icon className="w-4 h-4" />
@@ -485,35 +485,35 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
 
                 {/* Toggles */}
                 <div className="grid grid-cols-2 gap-3 pt-1">
-                  <label className="p-3 rounded-xl bg-white border border-[#DDD6C8] flex items-center justify-between cursor-pointer hover:border-[#173D35]">
-                    <span className="text-[#263238] text-[11px] font-semibold">
+                  <label className="p-3 rounded-xl bg-[#041911] border border-[#133e2d] flex items-center justify-between cursor-pointer hover:border-[#2bd598]/50">
+                    <span className="text-[#eafff3] text-[11px] font-semibold">
                       {bn ? 'রাস্তায় যান চলাচল বন্ধ' : 'Road Blocked'}
                     </span>
                     <input
                       type="checkbox"
                       checked={roadBlockage}
                       onChange={(e) => setRoadBlockage(e.target.checked)}
-                      className="rounded border-[#DDD6C8] text-[#173D35] focus:ring-[#173D35] h-4 w-4"
+                      className="rounded border-[#133e2d] text-[#2bd598] accent-[#2bd598] h-4 w-4"
                     />
                   </label>
-                  <label className="p-3 rounded-xl bg-white border border-[#DDD6C8] flex items-center justify-between cursor-pointer hover:border-[#173D35]">
-                    <span className="text-[#263238] text-[11px] font-semibold">
+                  <label className="p-3 rounded-xl bg-[#041911] border border-[#133e2d] flex items-center justify-between cursor-pointer hover:border-[#2bd598]/50">
+                    <span className="text-[#eafff3] text-[11px] font-semibold">
                       {bn ? 'ড্রেনে প্লাস্টিক / বর্জ্য' : 'Solid Waste / Debris'}
                     </span>
                     <input
                       type="checkbox"
                       checked={debrisPresent}
                       onChange={(e) => setDebrisPresent(e.target.checked)}
-                      className="rounded border-[#DDD6C8] text-[#173D35] focus:ring-[#173D35] h-4 w-4"
+                      className="rounded border-[#133e2d] text-[#2bd598] accent-[#2bd598] h-4 w-4"
                     />
                   </label>
                 </div>
 
                 {/* Real File Upload & Dropzone */}
                 <div>
-                  <label className="block text-[#263238] font-bold mb-1.5 flex items-center justify-between">
+                  <label className="block text-[#eafff3] font-bold mb-1.5 flex items-center justify-between">
                     <span>{bn ? 'ঘটনাস্থলের ছবি সংযুক্ত করুন (ঐচ্ছিক)' : 'Attach On-Site Photo (Optional)'}</span>
-                    <span className="text-[10px] text-[#66706B] font-normal">JPG, PNG, WEBP &bull; Max 10MB</span>
+                    <span className="text-[10px] text-[#8db29f] font-normal">JPG, PNG, WEBP &bull; Max 10MB</span>
                   </label>
 
                   <input
@@ -525,24 +525,24 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                   />
 
                   {photoPreview ? (
-                    <div className="relative rounded-2xl border border-[#173D35]/30 p-2 bg-white flex items-center gap-3">
+                    <div className="relative rounded-2xl border border-[#2bd598]/35 p-2 bg-[#041911] flex items-center gap-3">
                       <img
                         src={photoPreview}
                         alt="Uploaded preview"
-                        className="h-16 w-16 object-cover rounded-xl border border-[#DDD6C8]"
+                        className="h-16 w-16 object-cover rounded-xl border border-[#133e2d]"
                       />
                       <div className="flex-1 min-w-0">
-                        <span className="text-xs font-semibold text-[#263238] truncate block">
+                        <span className="text-xs font-semibold text-[#eafff3] truncate block">
                           {photoFile?.name}
                         </span>
-                        <span className="text-[10px] text-[#66706B]">
+                        <span className="text-[10px] text-[#8db29f]">
                           {((photoFile?.size || 0) / 1024).toFixed(1)} KB &bull; Verified Format
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={handleRemovePhoto}
-                        className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition"
+                        className="p-1.5 rounded-lg bg-red-500/15 text-[#f87171] hover:bg-red-500/25 transition cursor-pointer"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -550,13 +550,13 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                   ) : (
                     <div
                       onClick={() => fileInputRef.current?.click()}
-                      className="border-2 border-dashed border-[#DDD6C8] hover:border-[#173D35] rounded-2xl p-4 text-center cursor-pointer transition bg-white"
+                      className="border-2 border-dashed border-[#1d543e] hover:border-[#2bd598] rounded-2xl p-4 text-center cursor-pointer transition bg-[#041911]"
                     >
-                      <Upload className="w-6 h-6 mx-auto text-[#66706B] mb-1" />
-                      <span className="text-xs font-semibold text-[#263238] block">
+                      <Upload className="w-6 h-6 mx-auto text-[#2bd598] mb-1" />
+                      <span className="text-xs font-semibold text-[#eafff3] block">
                         {bn ? 'ছবি আপলোড করতে ক্লিক করুন' : 'Click or drop on-site photo here'}
                       </span>
-                      <span className="text-[10px] text-[#66706B]">
+                      <span className="text-[10px] text-[#8db29f]">
                         {bn
                           ? 'জেমিনাই ভিশন এআই স্বয়ংক্রিয়ভাবে পানির স্তর ও ময়লা শনাক্ত করবে'
                           : 'Gemini Vision AI validates depth bands and debris accumulation'}
@@ -566,10 +566,10 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                 </div>
 
                 {/* Privacy & Off-chain Guarantee */}
-                <div className="p-3 rounded-xl bg-[#173D35]/10 border border-[#173D35]/20 text-[11px] text-[#263238] flex items-start gap-2">
-                  <ShieldCheck className="w-4 h-4 text-[#173D35] shrink-0 mt-0.5" />
+                <div className="p-3 rounded-xl bg-[#2bd598]/10 border border-[#2bd598]/25 text-[11px] text-[#cbe4d6] flex items-start gap-2">
+                  <ShieldCheck className="w-4 h-4 text-[#2bd598] shrink-0 mt-0.5" />
                   <div>
-                    <strong className="text-[#173D35] font-semibold block mb-0.5">
+                    <strong className="text-[#2bd598] font-semibold block mb-0.5">
                       {bn ? 'অফ-চেইন প্রাইভেসী গ্যারান্টি:' : 'Off-Chain Media Privacy Disclosure:'}
                     </strong>
                     {bn
@@ -581,9 +581,9 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3 bg-[#173D35] hover:bg-[#24574C] disabled:opacity-50 text-[#FFFDF8] rounded-xl font-bold shadow-xs transition flex items-center justify-center gap-2 text-xs"
+                  className="w-full py-3 bg-[#0b4b34] hover:bg-[#106647] disabled:opacity-50 text-[#eafff3] border border-[#2bd598]/45 rounded-xl font-bold shadow-xs transition flex items-center justify-center gap-2 text-xs cursor-pointer"
                 >
-                  <Send className="w-4 h-4" />
+                  <Send className="w-4 h-4 text-[#2bd598]" />
                   {submitting ? (bn ? 'দাখিল হচ্ছে…' : 'Submitting…') : bn ? 'রিপোর্ট দাখিল করুন' : 'Submit Report'}
                 </button>
               </form>
@@ -597,7 +597,7 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
         <div className="max-w-2xl mx-auto w-full space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+              <Search className="w-4 h-4 text-[#8db29f] absolute left-3 top-3" />
               <input
                 type="text"
                 value={roadSearch}
@@ -607,12 +607,12 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                     ? 'রাস্তা বা এলাকা খুঁজুন (যেমন: মিরপুর, ধানমন্ডি, গ্রিন রোড)…'
                     : 'Search road or area (e.g. Mirpur, Dhanmondi, Green Rd)…'
                 }
-                className="w-full bg-[#0a0f1d] border border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                className="w-full bg-[#062218] border border-[#133e2d] rounded-xl pl-9 pr-3 py-2.5 text-xs text-[#eafff3] placeholder-[#6b8e7b] focus:outline-none focus:border-[#2bd598]"
               />
             </div>
             <button
               onClick={fetchRoadAdvisories}
-              className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition"
+              className="p-2.5 rounded-xl bg-[#062218] hover:bg-[#0b3324] border border-[#133e2d] text-[#2bd598] text-xs font-semibold transition cursor-pointer"
             >
               {bn ? 'রিফ্রেশ' : 'Refresh'}
             </button>
@@ -620,13 +620,13 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
 
           <div className="space-y-3">
             {roadsLoading && (
-              <div className="text-center py-10 text-slate-400 text-xs">
+              <div className="text-center py-10 text-[#8db29f] text-xs">
                 {bn ? 'রাস্তার তথ্য লোড হচ্ছে…' : 'Loading road advisories…'}
               </div>
             )}
 
             {!roadsLoading && filteredRoads.length === 0 && (
-              <div className="text-center py-12 text-slate-500 text-xs">
+              <div className="text-center py-12 text-[#8db29f] text-xs">
                 {bn ? 'কোনো রাস্তা পাওয়া যায়নি' : 'No matching road records'}
               </div>
             )}
@@ -635,14 +635,14 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
               filteredRoads.map((road) => (
                 <div
                   key={road.road_id}
-                  className="p-4 rounded-2xl bg-[#0f172a] border border-slate-800 hover:border-slate-700 transition space-y-2.5"
+                  className="p-4 rounded-2xl bg-[#062218] border border-[#133e2d] hover:border-[#2bd598]/45 transition space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <h4 className="text-sm font-bold text-white">
+                      <h4 className="text-sm font-bold text-[#eafff3]">
                         {bn ? road.road_name_bn : road.road_name}
                       </h4>
-                      <span className="text-[11px] text-slate-400">
+                      <span className="text-[11px] text-[#8db29f]">
                         {bn ? road.zone_name_bn : road.zone_name} &bull; Depth: {road.water_depth_cm} cm
                       </span>
                     </div>
@@ -651,18 +651,18 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                       <span
                         className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-extrabold ${
                           road.passability === 'Closed'
-                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                            ? 'bg-red-500/20 text-[#f87171] border border-red-400/40'
                             : road.passability === 'Restricted'
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                            ? 'bg-orange-500/20 text-[#fb923c] border border-orange-400/40'
                             : road.passability === 'Caution'
-                            ? 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/40'
-                            : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                            ? 'bg-amber-500/20 text-[#facc15] border border-amber-400/40'
+                            : 'bg-emerald-500/20 text-[#34d399] border border-emerald-400/40'
                         }`}
                       >
                         {bn ? road.passability_bn : road.passability}
                       </span>
                       {road.delay_minutes > 0 && (
-                        <span className="text-[10px] text-slate-400 block mt-0.5">
+                        <span className="text-[10px] text-[#8db29f] block mt-0.5">
                           {bn ? road.delay_label_bn : road.delay_label}
                         </span>
                       )}
@@ -671,14 +671,14 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
 
                   {/* Trash hazard note */}
                   {road.debris_hazard_present && (
-                    <div className="p-2 rounded-xl bg-orange-950/30 border border-orange-500/30 text-orange-200 text-[11px] flex items-center gap-2">
+                    <div className="p-2 rounded-xl bg-orange-950/40 border border-orange-400/35 text-orange-200 text-[11px] flex items-center gap-2">
                       <AlertTriangle className="w-4 h-4 text-orange-400 shrink-0" />
                       <span>{bn ? road.trash_notice_bn : road.trash_notice_en}</span>
                     </div>
                   )}
 
                   {/* Safe route suggestion */}
-                  <div className="p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30 text-emerald-200 text-[11px] flex items-start gap-2">
+                  <div className="p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-400/35 text-emerald-200 text-[11px] flex items-start gap-2">
                     <Navigation className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                     <div>
                       <strong className="text-emerald-300 font-bold block mb-0.5">
@@ -696,13 +696,13 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
       {/* TAB 3: TRACK REPORT STATUS */}
       {activeTab === 'track' && (
         <div className="max-w-xl mx-auto w-full">
-          <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-3xl p-6 shadow-sm space-y-5">
+          <div className="bg-[#062218] border border-[#133e2d] rounded-3xl p-6 shadow-sm space-y-5">
             <div>
-              <h3 className="text-base font-extrabold text-[#263238] flex items-center gap-2">
-                <Search className="w-5 h-5 text-[#173D35]" />
+              <h3 className="text-base font-extrabold text-[#eafff3] flex items-center gap-2">
+                <Search className="w-5 h-5 text-[#2bd598]" />
                 {bn ? 'আপনার রিপোর্ট স্ট্যাটাস খুঁজুন' : 'Track Your Waterlogging Report'}
               </h3>
-              <p className="text-xs text-[#66706B] mt-1">
+              <p className="text-xs text-[#8db29f] mt-1">
                 {bn
                   ? 'রিপোর্ট দাখিলের সময় প্রাপ্ত ট্র্যাকিং আইডি প্রবেশ করিয়ে বর্তমান পর্যালোচনা বা অ্যাকশন জানুন।'
                   : 'Enter your tracking ID (e.g. WL-20261117-XXXX) to view municipal triage status.'}
@@ -715,49 +715,49 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                 value={trackQuery}
                 onChange={(e) => setTrackQuery(e.target.value)}
                 placeholder="WL-20261119-XXXX"
-                className="flex-1 bg-white border border-[#DDD6C8] rounded-xl px-3 py-2.5 text-xs text-[#263238] placeholder-[#8C9893] font-mono focus:outline-none focus:border-[#173D35]"
+                className="flex-1 bg-[#041911] border border-[#133e2d] rounded-xl px-3 py-2.5 text-xs text-[#eafff3] placeholder-[#6b8e7b] font-mono focus:outline-none focus:border-[#2bd598]"
               />
               <button
                 type="submit"
                 disabled={trackLoading}
-                className="px-4 py-2.5 rounded-xl bg-[#173D35] hover:bg-[#24574C] text-[#FFFDF8] font-bold text-xs transition"
+                className="px-4 py-2.5 rounded-xl bg-[#0b4b34] hover:bg-[#106647] border border-[#2bd598]/40 text-[#eafff3] font-bold text-xs transition cursor-pointer"
               >
                 {trackLoading ? (bn ? 'অনুসন্ধান…' : 'Tracking…') : bn ? 'ট্র্যাক করুন' : 'Track'}
               </button>
             </form>
 
             {trackError && (
-              <div className="p-3 rounded-xl bg-[#B85042]/10 border border-[#B85042]/30 text-[#B85042] text-xs font-semibold">
+              <div className="p-3 rounded-xl bg-red-500/15 border border-red-400/35 text-[#f87171] text-xs font-semibold">
                 {trackError}
               </div>
             )}
 
             {trackingResult && (
-              <div className="p-5 rounded-2xl bg-white border border-[#DDD6C8] space-y-3.5 shadow-xs animate-fade-in">
-                <div className="flex justify-between items-center text-xs pb-2 border-b border-[#DDD6C8]">
-                  <span className="font-mono text-[#173D35] font-bold">{trackingResult.tracking_id}</span>
-                  <span className="text-[#66706B]">{trackingResult.timestamp.slice(0, 16).replace('T', ' ')}</span>
+              <div className="p-5 rounded-2xl bg-[#041911] border border-[#133e2d] space-y-3.5 shadow-xs animate-fade-in">
+                <div className="flex justify-between items-center text-xs pb-2 border-b border-[#133e2d]">
+                  <span className="font-mono text-[#2bd598] font-bold">{trackingResult.tracking_id}</span>
+                  <span className="text-[#8db29f]">{trackingResult.timestamp.slice(0, 16).replace('T', ' ')}</span>
                 </div>
 
                 <div className="flex justify-between items-center">
                   <div>
-                    <span className="text-xs text-[#66706B] block">{bn ? 'অবস্থান:' : 'Location:'}</span>
-                    <span className="text-sm font-bold text-[#263238]">
+                    <span className="text-xs text-[#8db29f] block">{bn ? 'অবস্থান:' : 'Location:'}</span>
+                    <span className="text-sm font-bold text-[#eafff3]">
                       {bn ? (trackingResult.zone_name_bn || trackingResult.zone_name) : trackingResult.zone_name}
-                      <span className="text-xs text-[#66706B] font-mono ml-1.5 font-normal">({trackingResult.location_id})</span>
+                      <span className="text-xs text-[#8db29f] font-mono ml-1.5 font-normal">({trackingResult.location_id})</span>
                     </span>
                   </div>
                   <div className="text-right">
-                    <span className="text-xs text-[#66706B] block">{bn ? 'স্ট্যাটাস:' : 'Status:'}</span>
-                    <span className="px-2.5 py-1 rounded-full bg-[#173D35]/10 text-[#173D35] border border-[#173D35]/30 text-xs font-bold">
+                    <span className="text-xs text-[#8db29f] block">{bn ? 'স্ট্যাটাস:' : 'Status:'}</span>
+                    <span className="px-2.5 py-1 rounded-full bg-[#2bd598]/15 text-[#2bd598] border border-[#2bd598]/35 text-xs font-bold">
                       {bn ? trackingResult.status_title_bn : trackingResult.status_title_en}
                     </span>
                   </div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-[#173D35]/5 border border-[#173D35]/20 text-[#263238] text-xs space-y-1">
-                  <span className="text-[#173D35] font-bold block">{bn ? 'পাবলিক নোটিশ:' : 'Municipal Notice:'}</span>
-                  <p className="text-[#66706B]">{bn ? trackingResult.public_notice_bn : trackingResult.public_notice_en}</p>
+                <div className="p-3 rounded-xl bg-[#062218] border border-[#133e2d] text-[#eafff3] text-xs space-y-1">
+                  <span className="text-[#2bd598] font-bold block">{bn ? 'পাবলিক নোটিশ:' : 'Municipal Notice:'}</span>
+                  <p className="text-[#8db29f]">{bn ? trackingResult.public_notice_bn : trackingResult.public_notice_en}</p>
                 </div>
               </div>
             )}

@@ -48,9 +48,11 @@ yarn-error.log*
 
 # Off-chain media storage
 storage/public_reports/
-storage/camera_frames/
-!storage/public_reports/.gitkeep
+storage/camera_frames/*
 !storage/camera_frames/.gitkeep
+!storage/camera_frames/synthetic_benchmark/
+!storage/camera_frames/synthetic_benchmark/**
+!storage/public_reports/.gitkeep
 
 # IDEs & System
 .vscode/

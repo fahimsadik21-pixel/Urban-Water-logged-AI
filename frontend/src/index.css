@@ -1,91 +1,82 @@
-@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@100..900&family=Hind+Siliguri:wght@300;400;500;600;700&display=block');
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@300..900&family=Hind+Siliguri:wght@300;400;500;600;700&family=Sora:wght@600;700;800&display=block');
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
 :root {
+  color-scheme: dark;
   --font-sans: 'Figtree', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
   --font-bn: 'Hind Siliguri', 'Figtree', sans-serif;
+  --font-display: 'Sora', 'Figtree', 'Hind Siliguri', sans-serif;
 
   /* Type scale */
-  --fs-display : 55.7px;
-  --fs-title   : calc(var(--dp) * 20);
-  --fs-heading : calc(var(--dp) * 17);
-  --fs-body    : 16.1px;
-  --fs-eyebrow : calc(var(--dp) * 15.8);
-  --fs-ui      : 15px;
-  --fs-meta    : calc(var(--dp) * 14.3);
-  --fs-item    : calc(var(--dp) * 12.9);
-  --fs-caption : calc(var(--dp) * 12.2);
-  --fs-tab     : calc(var(--dp) * 12.1);
-  --fs-sup     : 11.4px;
-  --fs-wordmark: 17.1px;
+  --fs-display : 44px;
+  --fs-title   : 22px;
+  --fs-heading : 17px;
+  --fs-body    : 15px;
+  --fs-ui      : 14px;
+  --fs-meta    : 13px;
+  --fs-caption : 12px;
 
   /* Weights */
-  --fw-light    : 388;
-  --fw-regular  : 470;
+  --fw-light    : 400;
+  --fw-regular  : 450;
   --fw-medium   : 500;
-  --fw-semibold : 511;
-  --fw-bold     : 577;
-  --fw-black    : 783;
+  --fw-semibold : 600;
+  --fw-bold     : 700;
+  --fw-black    : 800;
 
-  /* Tracking */
-  --tr-display : -0.0572em;
-  --tr-title   : -0.0570em;
-  --tr-heading : -0.0200em;
-  --tr-body    : -0.0475em;
-  --tr-eyebrow : -0.0293em;
-  --tr-ui      : -0.0080em;
-  --tr-cta     : -0.0200em;
-  --tr-meta    : -0.0447em;
-  --tr-item    : -0.0287em;
-  --tr-caption : -0.0295em;
-  --tr-tab     : -0.0398em;
-  --tr-wordmark: -0.0075em;
+  /* Clean readable tracking for English + Bangla */
+  --tr-display : -0.025em;
+  --tr-title   : -0.02em;
+  --tr-heading : -0.01em;
+  --tr-body    : 0em;
+  --tr-ui      : 0em;
 
-  /* Leading */
-  --lh-display : 61px;
-  --lh-body    : 20px;
-  --lh-flat    : 1;
-
-  /* Bangladesh Municipal Warm Government Identity System */
-  --c-forest-green: #173D35;
-  --c-warm-ivory: #F5F0E6;
-  --c-clean-card: #FFFDF8;
-  --c-soft-stone: #DDD6C8;
-  --c-charcoal: #263238;
-  --c-muted-text: #66706B;
-  --c-moss-green: #5D7A4E;
-  --c-saffron: #B68A35;
-  --c-waterlogged-orange: #C96B35;
-  --c-terracotta: #B85042;
-  --c-offline-gray: #7A817C;
-
-  /* Ink / surfaces */
-  --c-ink      : #263238;
-  --c-ink-soft : #37474F;
-  --c-muted    : #66706B;
-  --c-on-dark  : #ffffff;
-  --c-on-light : #263238;
-  --c-surface-nav   : #173D35;
-  --c-surface-card  : #FFFDF8;
-  --c-surface-panel : #FFFFFF;
-  --c-border-row    : #DDD6C8;
-  --c-accent        : #173D35;
-
-  --u  : 548px;
-  --dp : calc(var(--u) / 548);
+  /* Dark Emerald AI GovTech Identity System */
+  --c-shell-bg     : #02140d;
+  --c-shell-nav    : #031a11;
+  --c-shell-card   : #062117;
+  --c-shell-panel  : #08291d;
+  --c-shell-border : #133e2d;
+  --c-accent-teal  : #2bd598;
+  --c-accent-cyan  : #2dd4bf;
+  --c-accent-lime  : #a3e635;
+  --c-accent-gold  : #eab308;
+  --c-accent-orange: #f97316;
+  --c-accent-red   : #ef4444;
+  --c-ink-primary  : #eafff3;
+  --c-ink-muted    : #97baa8;
 }
 
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-rendering: geometricPrecision;
-  background-color: var(--c-warm-ivory);
-  color: var(--c-charcoal);
+  text-rendering: optimizeLegibility;
+  background-color: var(--c-shell-bg);
+  color: var(--c-ink-primary);
 }
 
-/* Animations for Government Command Center */
+/* Dark Command Center Scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #031710;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #144432;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #1d6148;
+}
+
+/* Animations for Command Center */
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -94,6 +85,33 @@ body {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes orbFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.02);
+  }
+}
+
+@keyframes orbSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
   }
 }
 
@@ -117,12 +135,64 @@ body {
     opacity: 1;
   }
   50% {
-    opacity: 0.55;
+    opacity: 0.5;
+  }
+}
+
+@keyframes radarSweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sonarPulse {
+  0% {
+    r: 8;
+    opacity: 0.85;
+    stroke-width: 2;
+  }
+  100% {
+    r: 23;
+    opacity: 0;
+    stroke-width: 0.6;
+  }
+}
+
+@keyframes waveShiftA {
+  0%, 100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(-3.5px);
+  }
+}
+
+@keyframes waveShiftB {
+  0%, 100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(3.5px);
   }
 }
 
 .animate-fade-in {
   animation: fadeInUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-orb-float {
+  animation: orbFloat 5s ease-in-out infinite;
+}
+
+.animate-orb-spin {
+  animation: orbSpinSlow 18s linear infinite;
+}
+
+.animate-orb-spin-reverse {
+  animation: orbSpinReverse 26s linear infinite;
 }
 
 .animate-water-ripple {
@@ -133,13 +203,36 @@ body {
   animation: gentlePulse 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
+.animate-radar-sweep {
+  animation: radarSweep 4s linear infinite;
+  transform-origin: 32px 34px;
+}
+
+.animate-sonar-1 {
+  animation: sonarPulse 2.6s ease-out infinite;
+}
+
+.animate-sonar-2 {
+  animation: sonarPulse 2.6s ease-out 1.3s infinite;
+}
+
+.animate-wave-a {
+  animation: waveShiftA 3.2s ease-in-out infinite;
+}
+
+.animate-wave-b {
+  animation: waveShiftB 3.6s ease-in-out infinite;
+}
+
 /* Card hover elevation */
 .gov-card-hover {
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, box-shadow 0.22s ease;
 }
+
 .gov-card-hover:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 25px -5px rgba(23, 61, 53, 0.08), 0 8px 10px -6px rgba(23, 61, 53, 0.04);
+  border-color: rgba(43, 213, 152, 0.35) !important;
+  box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(43, 213, 152, 0.12);
 }
 
 /* Leaflet map styles */
@@ -173,14 +266,31 @@ body {
 
 /* Dark Theme Tooltip for Mini GIS Map */
 .leaflet-dark-tooltip {
-  background-color: #0a0f1d !important;
-  color: #f1f5f9 !important;
-  border: 1px solid #334155 !important;
+  background-color: #051b13 !important;
+  color: #eafff3 !important;
+  border: 1px solid #164935 !important;
   border-radius: 10px !important;
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.8), 0 8px 10px -6px rgba(0, 0, 0, 0.6) !important;
   padding: 6px 10px !important;
 }
 
 .leaflet-dark-tooltip::before {
-  border-top-color: #334155 !important;
+  border-top-color: #164935 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-orb-float,
+  .animate-orb-spin,
+  .animate-orb-spin-reverse,
+  .animate-water-ripple,
+  .animate-gentle-pulse,
+  .animate-radar-sweep,
+  .animate-sonar-1,
+  .animate-sonar-2,
+  .animate-wave-a,
+  .animate-wave-b,
+  .pulse-marker-severe {
+    animation: none !important;
+  }
 }

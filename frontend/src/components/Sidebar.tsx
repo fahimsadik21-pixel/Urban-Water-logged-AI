@@ -1,20 +1,15 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   MapPin,
   Activity,
   ListOrdered,
-  Gauge,
   Cpu,
   Users,
   Settings,
-  LogOut,
   ShieldCheck,
-  LayoutDashboard,
-  BookOpen,
 } from 'lucide-react';
 import type { AuthUser } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
-import { CivicWaterLogo } from './CivicWaterLogo';
 
 export type MainTabType =
   | 'overview'
@@ -29,34 +24,45 @@ export type MainTabType =
   | 'docs';
 
 interface SidebarProps {
+  isOpen: boolean;
   activeTab: MainTabType;
   onSelectTab: (tab: MainTabType) => void;
-  severeCount: number;
   activeIncidentsCount: number;
   allowedTabs: MainTabType[];
   user: AuthUser;
-  onLogout: () => void;
-  onOpenSimulationDemo?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
+  isOpen,
   activeTab,
   onSelectTab,
-  severeCount,
   activeIncidentsCount,
   allowedTabs,
   user,
-  onLogout,
-  onOpenSimulationDemo: _onOpenSimulationDemo,
 }) => {
-  const { lang, t } = useLanguage();
+  const { t } = useLanguage();
 
-  const navItems: { id: MainTabType; label: string; icon: React.ElementType; badge?: string | number; badgeColor?: string }[] = [
-    {
-      id: 'overview',
-      label: t('nav.overview'),
-      icon: LayoutDashboard,
-    },
+  // Trigger resize after sidebar width transition so Leaflet maps cleanly adapt without overlap
+  useEffect(() => {
+    if (user.role === 'civic') return;
+    const timer = window.setTimeout(() => {
+      window.dispatchEvent(new Event('resize'));
+    }, 320);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, user.role]);
+
+  // Citizen NEVER has a left sidebar or empty gutter
+  if (user.role === 'civic') {
+    return null;
+  }
+
+  const navItems: {
+    id: MainTabType;
+    label: string;
+    icon: React.ElementType;
+    badge?: string | number;
+    badgeColor?: string;
+  }[] = [
     {
       id: 'operations',
       label: t('nav.operations'),
@@ -66,20 +72,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'intelligence',
       label: t('nav.intelligence'),
       icon: Activity,
-      badge: severeCount > 0 ? (lang === 'bn' ? `${severeCount} ঝুঁকিপূর্ণ` : `${severeCount} Severe`) : undefined,
-      badgeColor: 'bg-[#B85042]/20 text-[#B85042] border border-[#B85042]/40',
     },
     {
       id: 'priority',
       label: t('nav.priority'),
       icon: ListOrdered,
       badge: activeIncidentsCount > 0 ? `${activeIncidentsCount}` : undefined,
-      badgeColor: 'bg-[#B68A35]/25 text-[#E5C378] border border-[#B68A35]/40',
+      badgeColor: 'bg-[#7c9416] text-[#faffde] border border-[#a3e635]/40',
     },
     {
       id: 'pumps',
       label: t('nav.pumps'),
-      icon: Gauge,
+      icon: ShieldCheck,
     },
     {
       id: 'fleet',
@@ -90,13 +94,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'public_sim',
       label: t('nav.public'),
       icon: Users,
-    },
-    {
-      id: 'docs',
-      label: lang === 'bn' ? 'লাইভ ডকস ও পিচ ডেক' : 'Live Docs & Pitch',
-      icon: BookOpen,
-      badge: 'YC /docs',
-      badgeColor: 'bg-[#B68A35]/25 text-[#E5C378] border border-[#B68A35]/40',
     },
     {
       id: 'settings',
@@ -113,85 +110,53 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const visibleItems = navItems.filter((item) => allowedTabs.includes(item.id));
 
   return (
-    <aside className="w-16 md:w-64 bg-[#173D35] border-r border-[#24574C] flex flex-col justify-between shrink-0 select-none z-30 transition-all duration-300">
-      {/* 1. Header / Logo */}
-      <div>
-        <div className="p-3 md:p-4 border-b border-[#24574C] flex items-center justify-center md:justify-start gap-3">
-          <CivicWaterLogo compact />
-          <div className="hidden md:block">
-            <h1 className="text-sm font-bold text-[#FFFDF8] tracking-wide leading-none">
-              {t('app.title')}
-            </h1>
-            <span className="text-[10px] text-[#DDD6C8] font-medium tracking-wider uppercase mt-1 block">
-              {lang === 'bn' ? 'ঢাকা অপারেশনস' : 'Dhaka operations'}
-            </span>
-          </div>
-        </div>
-
-        {/* 2. Navigation Menu */}
-        <nav className="p-2 md:p-3 space-y-1">
-          {visibleItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => onSelectTab(item.id)}
-                title={item.label}
-                className={`w-full flex items-center justify-center md:justify-between px-2 md:px-3 py-2.5 rounded-xl text-xs font-medium transition-all duration-200 ${
-                  isActive
-                    ? 'bg-[#24574C] text-[#FFFDF8] border-l-4 border-[#B68A35] shadow-sm font-bold pl-2.5'
-                    : 'text-[#DDD6C8] hover:text-[#FFFDF8] hover:bg-[#1E4D43]'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Icon
-                    className={`w-4 h-4 transition-transform duration-200 ${
-                      isActive ? 'text-[#B68A35] scale-110' : 'text-[#DDD6C8]'
-                    }`}
-                  />
-                  <span className="hidden md:inline">{item.label}</span>
-                </div>
-                {item.badge && (
-                  <span
-                    className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
-                      item.badgeColor || 'bg-[#1E4D43] text-[#DDD6C8] border border-[#24574C]'
-                    } hidden md:inline`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* 3. Bottom User Profile & Status */}
-      <div className="p-2 md:p-3">
-        <div className="hidden md:block bg-[#1E4D43] border border-[#2D6659] rounded-xl p-3 text-[#DDD6C8] shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="truncate text-xs font-bold text-[#FFFDF8]">{user.username}</p>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#B68A35]">{user.role}</p>
-            </div>
+    <aside
+      aria-label="Role navigation tray"
+      aria-hidden={!isOpen}
+      className={`shrink-0 overflow-hidden bg-[#031810] select-none transition-all duration-300 ease-out flex flex-col justify-between z-30 ${
+        isOpen
+          ? 'w-56 md:w-60 border-r border-[#12392a] opacity-100'
+          : 'w-0 border-r-0 opacity-0 pointer-events-none'
+      }`}
+    >
+      <nav className="w-56 md:w-60 p-3 space-y-1.5 pt-5">
+        {visibleItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
             <button
-              onClick={onLogout}
-              title={lang === 'bn' ? 'সাইন আউট' : 'Sign out'}
-              className="rounded-lg border border-[#2D6659] p-1.5 text-[#DDD6C8] hover:bg-[#24574C] hover:text-white transition"
+              key={item.id}
+              type="button"
+              tabIndex={isOpen ? 0 : -1}
+              onClick={() => onSelectTab(item.id)}
+              title={item.label}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#2bd598]/50 ${
+                isActive
+                  ? 'bg-[#093223] text-[#eafff3] border border-[#2bd598]/40 shadow-sm font-semibold'
+                  : 'text-[#b7d6c6] hover:text-[#eafff3] hover:bg-[#07261a]'
+              }`}
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <div className="flex items-center gap-3 min-w-0">
+                <Icon
+                  className={`w-4 h-4 shrink-0 transition-colors ${
+                    isActive ? 'text-[#2bd598]' : 'text-[#8db7a3]'
+                  }`}
+                />
+                <span className="truncate">{item.label}</span>
+              </div>
+              {item.badge !== undefined && (
+                <span
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-md tabular-nums ${
+                    item.badgeColor || 'bg-[#0a3626] text-[#cfe6d8] border border-[#184d39]'
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              )}
             </button>
-          </div>
-        </div>
-        <button
-          onClick={onLogout}
-          title={lang === 'bn' ? 'সাইন আউট' : 'Sign out'}
-          className="mb-2 flex w-full items-center justify-center rounded-lg border border-[#2D6659] p-2 text-[#DDD6C8] hover:text-white md:hidden"
-        >
-          <LogOut className="h-4 w-4" />
-        </button>
-      </div>
+          );
+        })}
+      </nav>
     </aside>
   );
 };

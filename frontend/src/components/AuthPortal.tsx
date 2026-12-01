@@ -1,762 +1,1293 @@
-import { useState, useEffect, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Activity,
-  Building2,
+  BookOpen,
+  Check,
   Eye,
   EyeOff,
   Loader2,
-  LockKeyhole,
+  Search,
+  Settings,
   ShieldCheck,
-  Users,
-  BadgeCheck,
   Sparkles,
-  Phone,
-  Briefcase,
-  MapPin,
-  ChevronDown,
-  ChevronUp,
-  Cpu,
-  Sliders,
-  Play,
-  Pause,
-  ChevronLeft,
-  ChevronRight,
-  BookOpen,
+  UserPlus,
+  Users,
 } from 'lucide-react';
+import { CivicWaterLogo } from './CivicWaterLogo';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { CivicWaterLogo } from './CivicWaterLogo';
 import type { AuthPortalName, UserRole } from '../types';
+import '../styles/landing-auth.css';
 
-const SLIDES = [
-  {
-    src: '/slideshow/dhaka_shapla_chattar.jpg',
-    altBn: 'মতিঝিল শাপলা চত্বর ফোয়ারা ও বাণিজ্যিক এলাকা',
-    altEn: 'Shapla Chattar fountain & commercial roundabout in Motijheel',
-    locationBn: 'মতিঝিল শাপলা চত্বর (হটস্পট #৩৫)',
-    locationEn: 'Motijheel Shapla Chattar (Hotspot #35)',
-  },
-  {
-    src: '/slideshow/dhaka_sangsad_bhaban.jpg',
-    altBn: 'জাতীয় সংসদ ভবন ও চন্দ্রিমা লেক জলাধার এলাকা',
-    altEn: 'National Parliament Building & Chandrima Lake catchment basin',
-    locationBn: 'জাতীয় সংসদ ভবন ও মানিক মিয়া এভিনিউ (হটস্পট #১৪)',
-    locationEn: 'National Parliament & Manik Mia Ave (Hotspot #14)',
-  },
-  {
-    src: '/slideshow/dhaka_mirpur_10_metro.jpg',
-    altBn: 'মিরপুর-১০ মেট্রোরেল স্টেশন ও গোলচত্বর ট্রানজিট করিডোর',
-    altEn: 'Mirpur-10 Metro Rail Station and arterial transit roundabout',
-    locationBn: 'মিরপুর-১০ গোলচত্বর ও মেট্রোরেল করিডোর (হটস্পট #০১)',
-    locationEn: 'Mirpur-10 Circle & Metro Corridor (Hotspot #01)',
-  },
-  {
-    src: '/slideshow/dhaka_gulshan_avenue.jpg',
-    altBn: 'গুলশান এভিনিউ বাণিজ্যিক এলাকা ও হাতিরঝিল ড্রেনেজ করিডোর',
-    altEn: 'Gulshan Avenue commercial corridor & Hatirjheel drainage link',
-    locationBn: 'গুলশান-১ ও এভিনিউ করিডোর (হটস্পট #০৭)',
-    locationEn: 'Gulshan-1 & Avenue Corridor (Hotspot #07)',
-  },
-  {
-    src: '/slideshow/dhaka_dhanmondi_mirpur_road.jpg',
-    altBn: 'ধানমন্ডি ও মিরপুর রোড প্রধান ট্রানজিট এভিনিউ',
-    altEn: 'Mirpur Road & Dhanmondi main urban transit avenue',
-    locationBn: 'মিরপুর রোড ও ধানমন্ডি ২৭ (হটস্পট #০৫)',
-    locationEn: 'Mirpur Road & Dhanmondi 27 (Hotspot #05)',
-  },
-  {
-    src: '/slideshow/dhaka_bijoy_sarani.jpg',
-    altBn: 'বিজয় সরণি ইন্টারসেকশন ও ড্রেনেজ অববাহিকা এলাকা',
-    altEn: 'Bijoy Sarani major intersection & drainage catchment basin',
-    locationBn: 'বিজয় সরণি সংযোগ মোড় (হটস্পট #১৮)',
-    locationEn: 'Bijoy Sarani Intersection (Hotspot #18)',
-  },
-];
+interface AuthPortalProps {
+  onOpenDocs?: () => void;
+}
 
-const portalCopy: Record<AuthPortalName, { title: string; subtitle: string; icon: typeof Users; titleBn: string; subtitleBn: string }> = {
-  civic: {
-    title: 'Civic Access (Citizen)',
-    subtitle: 'Report waterlogging and follow verified road advisories.',
-    titleBn: 'নাগরিক প্রবেশ (সাধারণ জনগণ)',
-    subtitleBn: 'জলাবদ্ধতার তথ্য রিপোর্ট করুন এবং নিরাপদ রাস্তার খবর জানুন।',
-    icon: Users,
+interface CableState {
+  ax: number;
+  ay: number;
+  len: number;
+  phase: number;
+  ex: number;
+  ey: number;
+  vx: number;
+  vy: number;
+  dragging: boolean;
+  pid: number | null;
+}
+
+const VB_W = 600;
+const VB_H = 340;
+
+const COPY = {
+  bn: {
+    pageTitle: 'শহরের জলাবদ্ধতা AI — ঢাকা মিউনিসিপ্যাল প্লাবন নিয়ন্ত্রণ',
+    langBtn: 'English',
+    langAria: 'Switch to English',
+    g1: 'ঢাকা',
+    g2: 'পানি জমা রাস্তা!',
+    g3: 'শুকনো রাস্তা চাই',
+    g4: 'আর জলাবদ্ধতা নয়',
+    citySignTitle: 'ঢাকা উত্তর সিটি কর্পোরেশন',
+    citySignSub: 'মিরপুর • ধানমন্ডি • উত্তরা — লাইভ পর্যবেক্ষণ',
+    warnSign: '⚠ জলাবদ্ধ এলাকা — ধীরে চলুন',
+    purposeB: 'এই ক্যামেরা আর AI কেন?',
+    purposeS:
+      'রাস্তায় বৃষ্টির পানি জমতে শুরু করলেই ক্যামেরা দেখে AI আগেই সতর্ক করে — যাতে ড্রেন পরিষ্কার, যানজট এড়ানো আর মানুষের বাড়ি ফেরা সহজ হয়।',
+    eyebrow: 'ঢাকা • লাইভ রাস্তা নজরদারি',
+    titleLine1: 'শহরের',
+    titleLine2: 'জলাবদ্ধতা',
+    tagline:
+      'এই ওয়েবসাইটটা বানানো হয়েছে একটা কারণে: ঢাকার রাস্তায় বৃষ্টির পানি জমলেই সেটা সবার আগে জানা। রাস্তার ক্যামেরা দিয়ে AI পানি জমার পরিমাণ দেখে, সাথে সাথে সতর্ক করে — যাতে মানুষ, রিকশা আর গাড়ি আটকে না যায়।',
+    points: [
+      'ক্যামেরা দেখে, AI বোঝে: কোন রাস্তায় কতটুকু পানি জমেছে — লাইভ।',
+      'পানি বাড়ার আগেই সতর্কবার্তা — যাতে মানুষ ঘুরে শুকনো রাস্তা দিয়ে যেতে পারে।',
+      'কোন ড্রেন বন্ধ, সেটা আগে জানলেই পরিষ্কার করা যায় — রাস্তা খোলা থাকে সবার জন্য।',
+      'তোমার একটা রিপোর্ট পুরো এলাকার রাস্তা বদলে দিতে পারে।',
+      'বাড়ি ফেরার শুকনো রাস্তা সবার অধিকার — বৃষ্টি হোক বা রোদ, একসাথে ঢাকাকে চলমান রাখি।',
+    ],
+    statusLock: 'REC — রাস্তায় নজর রাখছি…',
+    statusLive: 'লাইভ — সংযুক্ত! নজর চলছে…',
+    hintLock: 'নীল জ্যাকের তারটা ধরে নিচে টানো — লগইনের জন্য',
+    hintDone: 'তার টানা হয়ে গেছে — লগইন খুলে গেছে!',
+    swipeNote: 'ফোনে: আঙুল দিয়ে তারটা ধরে নিচে টানো, অথবা স্ক্রিনে নিচের দিকে সোয়াইপ করো',
+    unlockedNote: '✓ সংযুক্ত! ক্যামেরা এখন লাইভ — লগইন খুলে গেছে।',
+    docsText: 'লাইভ পিচ ডেক ও টেক ডকস (/docs)',
+    docsBadge: 'YC পিচ ডেক',
+    quickTitle: 'দ্রুত ১-ক্লিক ডেমো লগইন:',
+    quickNote: 'পাসওয়ার্ড লাগবে না',
+    demoCitizen: 'নাগরিক',
+    demoAnalyst: 'অ্যানালিস্ট',
+    demoOperator: 'অপারেটর',
+    demoAdmin: 'অ্যাডমিন',
+    tabCivic: 'নাগরিক',
+    tabOps: 'অপারেশন',
+    tabAdmin: 'অ্যাডমিন',
+    brand: 'শহরের জলাবদ্ধতা AI',
+    secureLabel: 'নিরাপদ লগইন',
+    roleCopy: {
+      civic: {
+        title: 'নাগরিক প্রবেশ',
+        desc: 'নাগরিকদের জন্য — জলাবদ্ধতা রিপোর্ট করুন, নিজের এলাকার পানির অবস্থা দেখুন আর আগাম সতর্কবার্তা পান।',
+      },
+      operations: {
+        title: 'অপারেশন প্রবেশ (অ্যানালিস্ট ও অপারেটর)',
+        desc: 'হাইড্রোলজিক্যাল অ্যানালিস্ট, সিসিটিভি ভিশন স্টেশন ও পাম্প অপারেটরদের জন্য।',
+      },
+      admin: {
+        title: 'অ্যাডমিন প্রবেশ',
+        desc: 'সিস্টেম অ্যাডমিনদের জন্য — ব্যবহারকারী, ক্যামেরা, এলাকা ও সতর্কবার্তা পরিচালনা করুন।',
+      },
+    },
+    lblUser: 'ব্যবহারকারীর নাম',
+    phUser: 'ব্যবহারকারীর নাম লিখুন',
+    lblPass: 'পাসওয়ার্ড',
+    phPass: 'পাসওয়ার্ড লিখুন',
+    signInBtn: 'নিরাপদে সাইন ইন করুন',
+    signingIn: 'প্রবেশ করা হচ্ছে…',
+    regToggle: '+ অ্যাকাউন্ট দরকার? সহজ রেজিস্ট্রেশন',
+    regH2: 'নতুন অ্যাকাউন্ট খুলুন',
+    regSub: 'কয়েক সেকেন্ডেই রেজিস্ট্রেশন — তারপর লাইভ সতর্কবার্তা আর এলাকাভিত্তিক রিপোর্ট পেতে থাকুন।',
+    lblRegName: 'ব্যবহারকারীর নাম',
+    phRegName: 'আপনার নাম লিখুন (যেমন: rahim_dhaka)',
+    lblRegPhone: 'ফোন নম্বর (ঐচ্ছিক)',
+    phRegPhone: '017XXXXXXXX',
+    lblRegRole: 'আপনার ভূমিকা',
+    lblRegPass: 'পাসওয়ার্ড',
+    regBtn: 'রেজিস্ট্রেশন করুন',
+    registeringBtn: 'অ্যাকাউন্ট তৈরি হচ্ছে…',
+    regBack: 'ইতিমধ্যে অ্যাকাউন্ট আছে? লগইন করুন',
+    errUser: 'ব্যবহারকারীর নাম লিখুন, তারপর সাইন ইন হবে।',
+    errPass: 'পাসওয়ার্ড দিন, তারপর সাইন ইন হবে।',
+    errRegName: 'কমপক্ষে ২ অক্ষরের ব্যবহারকারীর নাম লিখুন।',
+    errRegPass: 'কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।',
+    eyeShow: 'পাসওয়ার্ড দেখাও',
+    eyeHide: 'পাসওয়ার্ড লুকাও',
+    camAlt: 'ছাদের নিচে লাগানো সাদা Tapo প্যান-টিল্ট নিরাপত্তা ক্যামেরা, নিচের পানিবদ্ধ রাস্তার দিকে তাকিয়ে',
+    svgLabel: 'ক্যামেরা থেকে দুটি তার ঝুলছে, একটির মাথায় নীল ইথারনেট জ্যাক। লগইন করতে জ্যাকটি নিচে টানো।',
+    jackLabel: 'নীল ইথারনেট জ্যাক — তার টানতে নিচে ড্র্যাগ করো অথবা Enter চাপো',
   },
-  operations: {
-    title: 'Operations Access (Analyst & Operator)',
-    subtitle: 'For hydrological analysts, CCTV vision stations and pump operators.',
-    titleBn: 'অপারেশনস কন্ট্রোল (বিশ্লেষক ও অপারেটর)',
-    subtitleBn: 'হাইড্রোলজিক্যাল ও সিসিটিভি বিশ্লেষক এবং পাম্প চালকদের জন্য।',
-    icon: Activity,
+  en: {
+    pageTitle: 'Urban Water-logged AI — Dhaka Municipal Flood Control',
+    langBtn: 'বাংলা',
+    langAria: 'বাংলায় বদলাও',
+    g1: 'DHAKA',
+    g2: 'WATERLOGGED ROAD!',
+    g3: 'WE WANT DRY ROADS',
+    g4: 'NO MORE WATERLOGGING',
+    citySignTitle: 'Dhaka North City Corporation',
+    citySignSub: 'Mirpur • Dhanmondi • Uttara — Live Monitoring',
+    warnSign: '⚠ Waterlogged Area — Drive Slowly',
+    purposeB: 'Why this camera and AI?',
+    purposeS:
+      'As soon as rainwater starts rising on the street, the camera sees it and the AI warns early — so drains get cleared, traffic jams are avoided, and everyone gets home easier.',
+    eyebrow: 'Dhaka • Live Street Watch',
+    titleLine1: 'Urban',
+    titleLine2: 'Waterlogged',
+    tagline:
+      'This website exists for one reason: to be the first to know when rainwater floods Dhaka’s streets. Street cameras let the AI measure the water level and alert instantly — so people, rickshaws and cars don’t get stuck.',
+    points: [
+      'The camera watches, the AI understands: how much water is on which street — live.',
+      'Alerts before the water rises — so people can take a detour onto dry roads.',
+      'Know which drain is blocked early and it can be cleared — keeping the roads open for everyone.',
+      'One report from you can change the roads of a whole neighbourhood.',
+      'A dry road home is everyone’s right — rain or shine, let’s keep Dhaka moving together.',
+    ],
+    statusLock: 'REC — Watching the street…',
+    statusLive: 'LIVE — Connected! Watching…',
+    hintLock: 'Pull the blue jack’s wire down — to log in',
+    hintDone: 'Wire pulled — login is open!',
+    swipeNote: 'On phone: drag the wire down with your finger, or swipe down on the screen',
+    unlockedNote: '✓ Connected! The camera is live now — login is open.',
+    docsText: 'Live Pitch Deck & Tech Docs (/docs)',
+    docsBadge: 'YC PITCH DECK',
+    quickTitle: 'Quick 1-Click Demo Login:',
+    quickNote: 'No password required',
+    demoCitizen: 'Citizen',
+    demoAnalyst: 'Analyst',
+    demoOperator: 'Operator',
+    demoAdmin: 'Admin',
+    tabCivic: 'Civic',
+    tabOps: 'Operations',
+    tabAdmin: 'Admin',
+    brand: 'Urban Water-logged AI',
+    secureLabel: 'SECURE LOGIN',
+    roleCopy: {
+      civic: {
+        title: 'Citizen Access',
+        desc: 'For citizens — report waterlogging, check road passability in your area, and receive early alerts.',
+      },
+      operations: {
+        title: 'Operations Access (Analyst & Operator)',
+        desc: 'For hydrological analysts, CCTV vision stations, and pump station operators.',
+      },
+      admin: {
+        title: 'Admin Access',
+        desc: 'For system admins — manage users, debris dispatch crews, monitored hotspots, and audit ledger.',
+      },
+    },
+    lblUser: 'USERNAME / NAME',
+    phUser: 'Enter username',
+    lblPass: 'PASSWORD',
+    phPass: 'Enter password',
+    signInBtn: 'Sign In Securely',
+    signingIn: 'Signing in…',
+    regToggle: '+ Need an account? Easy Registration',
+    regH2: 'Create a New Account',
+    regSub: 'Register in seconds — receive live waterlogging alerts and submit verified area reports.',
+    lblRegName: 'Username',
+    phRegName: 'Enter username (e.g. rahim_dhaka)',
+    lblRegPhone: 'Phone Number (Optional)',
+    phRegPhone: '017XXXXXXXX',
+    lblRegRole: 'Your Role',
+    lblRegPass: 'Password',
+    regBtn: 'Register',
+    registeringBtn: 'Creating account…',
+    regBack: 'Already have an account? Log in',
+    errUser: 'Enter your username to sign in.',
+    errPass: 'Enter your password to sign in.',
+    errRegName: 'Enter a username of at least 2 characters.',
+    errRegPass: 'Enter a password of at least 6 characters.',
+    eyeShow: 'Show password',
+    eyeHide: 'Hide password',
+    camAlt: 'White Tapo pan-tilt security camera mounted under a roof, watching the flooded street below',
+    svgLabel: 'Two cables hanging from the camera, one ending in a blue Ethernet jack. Pull the jack down to log in.',
+    jackLabel: 'Blue Ethernet jack — drag down to pull the wire or press Enter',
   },
-  admin: {
-    title: 'Executive Admin Access',
-    subtitle: 'Municipal disaster response, waste management & governance.',
-    titleBn: 'নির্বাহী প্রশাসন (ডিএনসিসি / ডিএসসিসি)',
-    subtitleBn: 'দুর্যোগ ব্যবস্থাপনা, বর্জ্য অপসারণ ও সার্বিক নিয়ন্ত্রণ।',
-    icon: ShieldCheck,
-  },
+} as const;
+
+const DEMO_ACCOUNTS: Record<UserRole, { username: string; password: string; portal: AuthPortalName }> = {
+  civic: { username: 'civic', password: 'CivicDemo#2026', portal: 'civic' },
+  analyst: { username: 'analyst', password: 'AnalystDemo#2026', portal: 'operations' },
+  operator: { username: 'operator', password: 'OperatorDemo#2026', portal: 'operations' },
+  admin: { username: 'admin', password: 'AdminDemo#2026', portal: 'admin' },
 };
 
-const roleInfo: Record<UserRole, { label: string; labelBn: string; icon: typeof Users; color: string; desc: string; descBn: string }> = {
-  civic: {
-    label: 'Citizen (নাগরিক)',
-    labelBn: 'সাধারণ নাগরিক',
-    icon: Users,
-    color: 'from-emerald-600 to-teal-500',
-    desc: 'Report waterlogging, road safety & alerts',
-    descBn: 'জলাবদ্ধতা রিপোর্ট, রাস্তার ট্রাফিক সতর্কতা',
-  },
-  analyst: {
-    label: 'Analyst (বিশ্লেষক)',
-    labelBn: 'হাইড্রোলজি ও সিসিটিভি বিশ্লেষক',
-    icon: Cpu,
-    color: 'from-cyan-600 to-blue-500',
-    desc: 'Live ML Explainability, CCTV & Pump Actuation',
-    descBn: 'এআই বিশ্লেষণ, সিসিটিভি যাচাই ও পাম্প সিগন্যাল',
-  },
-  operator: {
-    label: 'Operator (অপারেটর)',
-    labelBn: 'পাম্প স্টেশন চালক',
-    icon: Sliders,
-    color: 'from-blue-600 to-indigo-500',
-    desc: 'Pump Control Console, 8 Safety Gates & E-Stop',
-    descBn: 'পাম্প কন্ট্রোল কনসোল, ৮টি সেফটি গেট ও E-Stop',
-  },
-  admin: {
-    label: 'Admin (প্রশাসন)',
-    labelBn: 'সিটি কর্পোরেশন কর্মকর্তা',
-    icon: ShieldCheck,
-    color: 'from-purple-600 to-pink-500',
-    desc: 'DNCC Debris Dispatch & User Management',
-    descBn: 'বর্জ্য অপসারণ টিম প্রেরণ ও সার্বিক নিয়ন্ত্রণ',
-  },
-};
-
-export function AuthPortal({ onOpenDocs }: { onOpenDocs?: () => void } = {}) {
+export function AuthPortal({ onOpenDocs }: AuthPortalProps = {}) {
   const { login, registerUser } = useAuth();
   const { lang, setLang } = useLanguage();
-  const [portal, setPortal] = useState<AuthPortalName>('operations');
+  const c = COPY[lang];
+
+  const [unlocked, setUnlocked] = useState(false);
+  const unlockedRef = useRef(false);
+  const [currentTab, setCurrentTab] = useState<AuthPortalName>('operations');
   const [registering, setRegistering] = useState(false);
 
-  // Simple form states
+  // Login form states
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [selectedRole, setSelectedRole] = useState<UserRole>('analyst');
   const [showPassword, setShowPassword] = useState(false);
 
-  // Optional extra details
-  const [showExtraDetails, setShowExtraDetails] = useState(false);
-  const [employeeId, setEmployeeId] = useState('');
-  const [department, setDepartment] = useState('');
-  const [assignedZone, setAssignedZone] = useState('');
-  const [phone, setPhone] = useState('');
+  // Registration form states
+  const [regUsername, setRegUsername] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regRole, setRegRole] = useState<UserRole>('civic');
+  const [regPassword, setRegPassword] = useState('');
+  const [showRegPassword, setShowRegPassword] = useState(false);
 
+  // Request feedback states
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [shakeCard, setShakeCard] = useState(false);
 
-  // Flood photo slideshow state
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  // Refs for SVG cable physics & swipe
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const cableAPathRef = useRef<SVGPathElement | null>(null);
+  const hitAPathRef = useRef<SVGPathElement | null>(null);
+  const endARef = useRef<SVGGElement | null>(null);
+  const cableBPathRef = useRef<SVGPathElement | null>(null);
+  const cableBHiPathRef = useRef<SVGPathElement | null>(null);
+  const hitBPathRef = useRef<SVGPathElement | null>(null);
+  const endBRef = useRef<SVGGElement | null>(null);
+  const userInputRef = useRef<HTMLInputElement | null>(null);
+  const regNameInputRef = useRef<HTMLInputElement | null>(null);
+
+  const cablesRef = useRef<[CableState, CableState]>([
+    { ax: 276, ay: 4, len: 100, phase: 0.0, ex: 276, ey: 104, vx: 0, vy: 0, dragging: false, pid: null },
+    { ax: 306, ay: 4, len: 150, phase: 1.7, ex: 306, ey: 154, vx: 0, vy: 0, dragging: false, pid: null },
+  ]);
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (mediaQuery.matches || isPaused) return;
+    document.title = c.pageTitle;
+  }, [c.pageTitle]);
 
-    const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % SLIDES.length);
-    }, 6000);
-    return () => clearInterval(timer);
-  }, [isPaused]);
+  const triggerShake = useCallback(() => {
+    setShakeCard(false);
+    window.requestAnimationFrame(() => setShakeCard(true));
+  }, []);
 
-  const changePortal = (nextPortal: AuthPortalName) => {
-    setPortal(nextPortal);
-    if (nextPortal === 'civic') setSelectedRole('civic');
-    else if (nextPortal === 'operations') setSelectedRole('analyst');
-    else if (nextPortal === 'admin') setSelectedRole('admin');
-    setError(null);
+  const unlockPanel = useCallback(() => {
+    if (unlockedRef.current) return;
+    unlockedRef.current = true;
+    setUnlocked(true);
+    const cableB = cablesRef.current[1];
+    cableB.vy = -10;
+    cableB.vx = 5;
+    window.setTimeout(() => {
+      userInputRef.current?.focus({ preventScroll: true });
+    }, 650);
+  }, []);
+
+  const drawCable = useCallback((idx: 0 | 1, cable: CableState) => {
+    const dx = cable.ex - cable.ax;
+    const dy = cable.ey - cable.ay;
+    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+    const sag = Math.max(10, Math.min(64, (cable.len - dist) * 0.55)) + 9;
+    const mx = (cable.ax + cable.ex) / 2;
+    const my = (cable.ay + cable.ey) / 2;
+    const cx = mx + cable.vx * 0.35;
+    const cy = my + sag;
+    const d = `M ${cable.ax} ${cable.ay} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${cable.ex.toFixed(1)} ${cable.ey.toFixed(1)}`;
+    const angDeg = (Math.atan2(cable.ey - cy, cable.ex - cx) * 180) / Math.PI - 90;
+    const tr = `translate(${cable.ex.toFixed(1)} ${cable.ey.toFixed(1)}) rotate(${angDeg.toFixed(1)})`;
+
+    if (idx === 0) {
+      cableAPathRef.current?.setAttribute('d', d);
+      hitAPathRef.current?.setAttribute('d', d);
+      endARef.current?.setAttribute('transform', tr);
+    } else {
+      cableBPathRef.current?.setAttribute('d', d);
+      cableBHiPathRef.current?.setAttribute('d', d);
+      hitBPathRef.current?.setAttribute('d', d);
+      endBRef.current?.setAttribute('transform', tr);
+    }
+  }, []);
+
+  const restPos = useCallback((cable: CableState, t: number) => {
+    const ang = Math.sin(t * 0.0011 + cable.phase) * 0.15 + Math.sin(t * 0.0023 + cable.phase * 2) * 0.045;
+    return { x: cable.ax + Math.sin(ang) * cable.len, y: cable.ay + Math.cos(ang) * cable.len };
+  }, []);
+
+  const tugAndUnlock = useCallback(() => {
+    if (unlockedRef.current) return;
+    const cableB = cablesRef.current[1];
+    const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      unlockPanel();
+      return;
+    }
+    const startY = cableB.ey;
+    const targetY = Math.min(VB_H - 48, cableB.ay + cableB.len + 118);
+    const start = performance.now();
+    cableB.dragging = true;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / 380);
+      cableB.ey = startY + (targetY - startY) * (1 - Math.pow(1 - k, 3));
+      drawCable(1, cableB);
+      if (k < 1) {
+        window.requestAnimationFrame(step);
+      } else {
+        cableB.dragging = false;
+        cableB.vy = -14;
+        cableB.vx = 3;
+        unlockPanel();
+      }
+    };
+    window.requestAnimationFrame(step);
+  }, [drawCable, unlockPanel]);
+
+  useEffect(() => {
+    let rafId = 0;
+    const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const frame = (t: number) => {
+      cablesRef.current.forEach((cable, idx) => {
+        if (!cable.dragging && !reduced) {
+          const rest = restPos(cable, t);
+          cable.vx += (rest.x - cable.ex) * 0.028;
+          cable.vy += (rest.y - cable.ey) * 0.028;
+          cable.vx *= 0.9;
+          cable.vy *= 0.9;
+          cable.ex += cable.vx;
+          cable.ey += cable.vy;
+        }
+        drawCable(idx as 0 | 1, cable);
+      });
+      if (!reduced) {
+        rafId = window.requestAnimationFrame(frame);
+      }
+    };
+
+    if (reduced) {
+      drawCable(0, cablesRef.current[0]);
+      drawCable(1, cablesRef.current[1]);
+    } else {
+      rafId = window.requestAnimationFrame(frame);
+    }
+
+    const toSvg = (clientX: number, clientY: number) => {
+      const svg = svgRef.current;
+      if (!svg) return { x: 300, y: 150 };
+      const r = svg.getBoundingClientRect();
+      return {
+        x: ((clientX - r.left) / (r.width || 1)) * VB_W,
+        y: ((clientY - r.top) / (r.height || 1)) * VB_H,
+      };
+    };
+
+    const checkPull = (cable: CableState, t: number) => {
+      if (unlockedRef.current) return;
+      const rest = restPos(cable, t);
+      const dx = cable.ex - rest.x;
+      const dy = cable.ey - rest.y;
+      if (dy > 52 && Math.sqrt(dx * dx + dy * dy) > 66) {
+        tugAndUnlock();
+      }
+    };
+
+    const moveCable = (cable: CableState, idx: 0 | 1, clientX: number, clientY: number, pointerId?: number) => {
+      if (!cable.dragging) return;
+      if (cable.pid !== null && pointerId !== undefined && pointerId !== cable.pid) return;
+      const pt = toSvg(clientX, clientY);
+      cable.ex = Math.max(24, Math.min(VB_W - 24, pt.x));
+      cable.ey = Math.max(cable.ay + 34, Math.min(VB_H - 48, pt.y));
+      cable.vx = 0;
+      cable.vy = 0;
+      drawCable(idx, cable);
+      checkPull(cable, performance.now());
+    };
+
+    const endAllDrags = () => {
+      cablesRef.current.forEach((cable) => {
+        if (!cable.dragging) return;
+        cable.dragging = false;
+        cable.pid = null;
+        cable.vx = 6 * (Math.random() - 0.5);
+        cable.vy = -3;
+      });
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      cablesRef.current.forEach((cable, idx) => moveCable(cable, idx as 0 | 1, e.clientX, e.clientY, e.pointerId));
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      const anyDrag = cablesRef.current.some((cItem) => cItem.dragging);
+      if (anyDrag && e.cancelable) e.preventDefault();
+      const touch = e.changedTouches[0];
+      if (touch) {
+        cablesRef.current.forEach((cable, idx) => moveCable(cable, idx as 0 | 1, touch.clientX, touch.clientY));
+      }
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: false });
+    window.addEventListener('pointerup', endAllDrags);
+    window.addEventListener('pointercancel', endAllDrags);
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', endAllDrags);
+    window.addEventListener('touchcancel', endAllDrags);
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', endAllDrags);
+      window.removeEventListener('pointercancel', endAllDrags);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', endAllDrags);
+      window.removeEventListener('touchcancel', endAllDrags);
+    };
+  }, [drawCable, restPos, tugAndUnlock]);
+
+  const startCableDrag = (idx: 0 | 1, clientX: number, clientY: number, pointerId: number | null) => {
+    const cable = cablesRef.current[idx];
+    cable.dragging = true;
+    cable.pid = pointerId;
+    const svg = svgRef.current;
+    if (svg && pointerId !== null) {
+      try {
+        svg.setPointerCapture(pointerId);
+      } catch {
+        // ignore unsupported pointer capture
+      }
+      const r = svg.getBoundingClientRect();
+      cable.ex = Math.max(24, Math.min(VB_W - 24, ((clientX - r.left) / (r.width || 1)) * VB_W));
+      cable.ey = Math.max(cable.ay + 34, Math.min(VB_H - 48, ((clientY - r.top) / (r.height || 1)) * VB_H));
+      drawCable(idx, cable);
+    }
   };
 
-  const handleQuickDemo = async (role: 'civic' | 'analyst' | 'operator' | 'admin') => {
+  // Stage swipe down tracking
+  const swipeRef = useRef<{ x: number; y: number; id: number | null } | null>(null);
+
+  const formatErrorMessage = (requestError: any): string => {
+    if (typeof requestError === 'string') return requestError;
+    if (requestError?.message && typeof requestError.message === 'string' && requestError.message !== '[object Object]') {
+      return requestError.message;
+    }
+    if (requestError?.detail) {
+      return typeof requestError.detail === 'string' ? requestError.detail : JSON.stringify(requestError.detail);
+    }
+    return lang === 'bn'
+      ? 'লগইন বা নিবন্ধন সফল হয়নি। দয়া করে তথ্য পুনরায় যাচাই করুন।'
+      : 'Authentication failed. Please verify credentials.';
+  };
+
+  const handleQuickDemo = async (roleKey: UserRole) => {
+    if (!unlocked || submitting) return;
+    const demo = DEMO_ACCOUNTS[roleKey];
+    setCurrentTab(demo.portal);
     setError(null);
     setSubmitting(true);
     try {
-      if (role === 'civic') {
-        await login('civic', 'CivicDemo#2026', 'civic');
-      } else if (role === 'analyst') {
-        await login('analyst', 'AnalystDemo#2026', 'operations');
-      } else if (role === 'operator') {
-        await login('operator', 'OperatorDemo#2026', 'operations');
-      } else {
-        await login('admin', 'AdminDemo#2026', 'admin');
-      }
+      await login(demo.username, demo.password, demo.portal);
     } catch (err: any) {
-      setError(err?.message || 'ডেমো লগইন ব্যর্থ হয়েছে');
+      setError(formatErrorMessage(err));
+      triggerShake();
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    setSubmitting(true);
-    setError(null);
-
-    const cleanUsername = username.trim();
-    if (!cleanUsername) {
-      setError(lang === 'bn' ? 'ব্যবহারকারীর নাম লিখুন' : 'Please enter a username');
-      setSubmitting(false);
+  const handleLoginSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!unlocked || submitting) return;
+    const trimmedUser = username.trim();
+    if (!trimmedUser) {
+      setError(c.errUser);
+      triggerShake();
+      userInputRef.current?.focus();
       return;
     }
     if (!password) {
-      setError(lang === 'bn' ? 'পাসওয়ার্ড লিখুন' : 'Please enter a password');
-      setSubmitting(false);
+      setError(c.errPass);
+      triggerShake();
       return;
     }
 
+    setError(null);
+    setSubmitting(true);
     try {
-      if (registering) {
-        await registerUser({
-          username: cleanUsername,
-          password: password,
-          role: selectedRole,
-          employee_id: employeeId || `EMP-${selectedRole.toUpperCase()}-2026`,
-          department: department || (selectedRole === 'admin' ? 'DNCC Central Command' : selectedRole === 'civic' ? 'Public Citizen' : 'DWASA Drainage & Hydrology'),
-          assigned_zone: assignedZone || 'Mirpur Zone GPU Station',
-          phone_number: phone || '01700000000',
-        });
-      } else {
-        await login(cleanUsername, password, portal);
-      }
-    } catch (requestError: any) {
-      let msg = '';
-      if (typeof requestError === 'string') {
-        msg = requestError;
-      } else if (requestError?.message && typeof requestError.message === 'string' && requestError.message !== '[object Object]') {
-        msg = requestError.message;
-      } else if (requestError?.detail) {
-        msg = typeof requestError.detail === 'string' ? requestError.detail : JSON.stringify(requestError.detail);
-      } else if (requestError?.error && typeof requestError.error === 'string') {
-        msg = requestError.error;
-      } else {
-        msg = lang === 'bn' ? 'লগইন বা নিবন্ধন সফল হয়নি। দয়া করে তথ্য পুনরায় যাচাই করুন।' : 'Authentication failed. Please verify credentials.';
-      }
-      setError(msg);
+      await login(trimmedUser, password, currentTab);
+    } catch (err: any) {
+      setError(formatErrorMessage(err));
+      triggerShake();
     } finally {
       setSubmitting(false);
     }
   };
 
-  const CurrentIcon = portalCopy[portal].icon;
+  const handleRegisterSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!unlocked || submitting) return;
+    const cleanUser = regUsername.trim();
+    if (cleanUser.length < 2) {
+      setError(c.errRegName);
+      triggerShake();
+      regNameInputRef.current?.focus();
+      return;
+    }
+    if (!regPassword || regPassword.length < 6) {
+      setError(c.errRegPass);
+      triggerShake();
+      return;
+    }
+
+    setError(null);
+    setSubmitting(true);
+    try {
+      await registerUser({
+        username: cleanUser,
+        password: regPassword,
+        role: regRole,
+        phone_number: regPhone.trim() || undefined,
+      });
+    } catch (err: any) {
+      setError(formatErrorMessage(err));
+      triggerShake();
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
-    <main className="min-h-screen bg-[#F5F0E6] text-[#263238] grid lg:grid-cols-[1fr_1.1fr]">
-      {/* Left Hero Graphic Section with Real Flood-Photo Slideshow */}
-      <section className="relative hidden lg:flex flex-col justify-between overflow-hidden border-r border-[#387667] bg-[#245D4F] p-10 xl:p-12 text-[#FFFDF8]">
-        {/* Slideshow Background Images */}
-        <div className="absolute inset-0 z-0 bg-[#245D4F] overflow-hidden">
-          {SLIDES.map((slide, idx) => (
-            <img
-              key={slide.src}
-              src={slide.src}
-              alt={lang === 'bn' ? slide.altBn : slide.altEn}
-              className={`absolute inset-0 h-full w-full object-cover transition-all duration-1000 ease-in-out ${
-                idx === currentSlide ? 'opacity-90 scale-105 filter brightness-100 contrast-105' : 'opacity-0 scale-100'
-              }`}
-            />
-          ))}
-          {/* Subtle light-green translucent ambient wash so images remain clearly visible */}
-          <div className="absolute inset-0 bg-[#1D5144]/35" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#163E34]/90 via-[#1C4E42]/40 to-[#1C4E42]/20" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#163E34]/85 via-[#23584B]/40 to-transparent" />
+    <div className={`landing-auth-root ${lang === 'en' ? 'lang-en' : ''} ${unlocked ? 'unlocked' : ''}`}>
+      <button
+        className="lang-toggle"
+        id="langToggle"
+        type="button"
+        onClick={() => setLang(lang === 'bn' ? 'en' : 'bn')}
+        aria-label={c.langAria}
+      >
+        {c.langBtn}
+      </button>
+
+      {/* Background: Dhaka graffiti wall — Sriti Soudho + Shapla Chattor, rickshaw, waterlogged street */}
+      <div className="scene-bg" aria-hidden="true">
+        <div className="graffiti g1">{c.g1}</div>
+        <div className="graffiti g2">{c.g2}</div>
+        <div className="graffiti g3">{c.g3}</div>
+        <div className="graffiti g4">{c.g4}</div>
+
+        <div className="city-sign">
+          {c.citySignTitle}
+          <small>{c.citySignSub}</small>
+        </div>
+        <div className="warn-sign">{c.warnSign}</div>
+        <div className="purpose-sign">
+          <b>{c.purposeB}</b>
+          <span>{c.purposeS}</span>
+        </div>
+        <div className="depth-gauge" aria-hidden="true" />
+
+        <svg className="landmarks" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax meet">
+          <g id="lmMain">
+            <g>
+              <polygon points="120,300 190,60 260,300" />
+              <polygon points="185,300 245,110 305,300" opacity=".75" />
+              <polygon points="80,300 130,150 180,300" opacity=".6" />
+              <polygon points="255,300 300,160 345,300" opacity=".55" />
+            </g>
+            <g opacity=".55">
+              <rect x="430" y="190" width="52" height="110" />
+              <rect x="492" y="160" width="40" height="140" />
+              <rect x="542" y="205" width="60" height="95" />
+              <rect x="700" y="175" width="46" height="125" />
+              <rect x="756" y="200" width="58" height="100" />
+            </g>
+            <g transform="translate(985,300)">
+              <path d="M0,0 C-14,-52 -10,-96 0,-128 C10,-96 14,-52 0,0 Z" />
+              <path d="M-6,-2 C-48,-26 -70,-58 -78,-96 C-40,-84 -12,-48 -6,-2 Z" opacity=".8" />
+              <path d="M6,-2 C48,-26 70,-58 78,-96 C40,-84 12,-48 6,-2 Z" opacity=".8" />
+              <path d="M-4,-4 C-30,-44 -32,-80 -24,-112 C-2,-82 4,-44 -4,-4 Z" opacity=".6" />
+              <path d="M4,-4 C30,-44 32,-80 24,-112 C2,-82 -4,-44 4,-4 Z" opacity=".6" />
+              <rect x="-70" y="-4" width="140" height="6" rx="3" />
+            </g>
+          </g>
+        </svg>
+        <svg className="landmarks reflect" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax meet">
+          <use href="#lmMain" />
+        </svg>
+
+        {/* Colourful Dhaka rickshaw wading half-submerged through the flood */}
+        <div className="rickshaw-track" aria-hidden="true">
+          <div className="rickshaw-move">
+            <div className="rickshaw-bob">
+              <svg className="rickshaw-svg" viewBox="0 0 360 190">
+                <path
+                  d="M196 78 C200 34 232 14 272 16 C312 18 334 42 336 78 L322 78 C320 52 304 34 272 32 C240 30 218 50 212 78 Z"
+                  fill="#d9a441"
+                  stroke="#7a4d12"
+                  strokeWidth="3"
+                />
+                <path
+                  d="M212 78 C218 50 240 30 272 32 C304 34 320 52 322 78 L306 78 C304 60 292 46 270 45 C248 44 232 58 228 78 Z"
+                  fill="#b8322a"
+                  opacity=".92"
+                />
+                <path d="M196 78 h140" stroke="#14532d" strokeWidth="7" strokeLinecap="round" />
+                <rect x="218" y="82" width="104" height="34" rx="7" fill="#0f766e" stroke="#083f3a" strokeWidth="3" />
+                <rect x="226" y="89" width="88" height="20" rx="4" fill="#f2c94c" />
+                <circle cx="248" cy="99" r="7" fill="#c0392b" />
+                <circle cx="270" cy="99" r="7" fill="#1e7a4c" />
+                <circle cx="292" cy="99" r="7" fill="#2456a6" />
+                <rect x="210" y="112" width="118" height="12" rx="5" fill="#7c2d12" />
+                <circle cx="252" cy="66" r="10" fill="#2b2118" />
+                <path d="M238 82 q14-12 28 0 v6 h-28Z" fill="#334155" />
+                <circle cx="288" cy="64" r="10" fill="#3a2a1a" />
+                <path d="M274 82 q14-14 28 0 v6 h-28Z" fill="#7a1f2b" />
+                <circle cx="158" cy="58" r="11" fill="#4a3220" />
+                <path d="M146 54 q12-10 24 0 l-3 7 h-18Z" fill="#e5e7eb" />
+                <path
+                  d="M150 70 L132 96 L162 104 L176 84 L186 102"
+                  fill="none"
+                  stroke="#1f4d3a"
+                  strokeWidth="9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path d="M158 68 L184 78 L202 82" fill="none" stroke="#2563eb" strokeWidth="8" strokeLinecap="round" />
+                <path d="M132 96 L112 118 M162 104 L178 124" stroke="#5b3a22" strokeWidth="7" strokeLinecap="round" />
+                <path
+                  d="M74 142 L132 96 L214 122 L292 142 M132 96 L124 142 M214 122 L206 142"
+                  fill="none"
+                  stroke="#111827"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path d="M96 104 h44" stroke="#c0392b" strokeWidth="7" strokeLinecap="round" />
+                <rect x="118" y="88" width="34" height="10" rx="4" fill="#111827" />
+                <path d="M196 82 L214 66 M214 66 h18" fill="none" stroke="#111827" strokeWidth="5" strokeLinecap="round" />
+                <circle cx="236" cy="64" r="5" fill="#facc15" stroke="#854d0e" strokeWidth="2" />
+                <g className="wheel-spin">
+                  <circle cx="74" cy="142" r="30" fill="none" stroke="#0b1220" strokeWidth="6" />
+                  <circle cx="74" cy="142" r="5" fill="#0b1220" />
+                  <path d="M74 114v56M46 142h56M54 122l40 40M94 122l-40 40" stroke="#94a3b8" strokeWidth="3" />
+                </g>
+                <g className="wheel-spin">
+                  <circle cx="292" cy="142" r="30" fill="none" stroke="#0b1220" strokeWidth="6" />
+                  <circle cx="292" cy="142" r="5" fill="#0b1220" />
+                  <path d="M292 114v56M264 142h56M272 122l40 40M312 122l-40 40" stroke="#94a3b8" strokeWidth="3" />
+                </g>
+                <g className="wheel-spin">
+                  <circle cx="168" cy="142" r="24" fill="none" stroke="#0b1220" strokeWidth="5" />
+                  <circle cx="168" cy="142" r="4" fill="#0b1220" />
+                  <path d="M168 120v44M146 142h44M153 127l30 30M183 127l-30 30" stroke="#94a3b8" strokeWidth="2.6" />
+                </g>
+              </svg>
+            </div>
+            <span className="rick-wake" />
+            <span className="rick-ripple rr-a" />
+            <span className="rick-ripple rr-b" />
+            <div className="rick-waterline" />
+          </div>
         </div>
 
-        {/* Content Header & Slideshow Meta Bar */}
-        <div className="relative z-10">
-          <div className="flex items-center justify-between bg-[#163E34]/85 backdrop-blur-md border border-[#3A7E6C]/60 rounded-2xl px-5 py-3 shadow-lg">
-            <div className="flex items-center gap-3">
-              <CivicWaterLogo compact />
+        <div className="water-band">
+          <span className="lane" />
+          <span className="lane l2" />
+          <span className="ripple r1" />
+          <span className="ripple r2" />
+          <span className="ripple r3" />
+        </div>
+      </div>
+
+      <main className="layout">
+        {/* LEFT: title + motivational points (revealed when wire is pulled) */}
+        <section className="panel-left" aria-label={lang === 'bn' ? 'শহরের জলাবদ্ধতা AI সম্পর্কে' : 'About Urban Waterlogged AI'}>
+          <div>
+            <div className="flex items-center gap-2.5 mb-1">
+              <CivicWaterLogo compact className="h-8 w-8 shrink-0" />
+              <span className="eyebrow mb-0">{c.eyebrow}</span>
+            </div>
+            <h1>
+              {c.titleLine1}
+              <br />
+              {c.titleLine2} <span className="ai">AI</span>
+            </h1>
+            <p className="tagline">{c.tagline}</p>
+            <ul className="points">
+              {c.points.map((point) => (
+                <li key={point}>
+                  <span className="dot">
+                    <Check className="h-3.5 w-3.5 stroke-[3]" />
+                  </span>
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* CENTER: PTZ camera + draggable Ethernet cable */}
+        <section
+          className="stage-wrap"
+          aria-label={lang === 'bn' ? 'ক্যামেরা ও তার' : 'Camera and wires'}
+        >
+          <div className="status-pill" role="status" aria-live="polite">
+            <span className="rec" />
+            <span>{unlocked ? c.statusLive : c.statusLock}</span>
+          </div>
+
+          <div
+            className="stage"
+            ref={stageRef}
+            onPointerDown={(e) => {
+              swipeRef.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+            }}
+            onPointerMove={(e) => {
+              const s = swipeRef.current;
+              if (!s || unlocked || e.pointerId !== s.id) return;
+              const dy = e.clientY - s.y;
+              const dx = Math.abs(e.clientX - s.x);
+              if (dy > 78 && dx < 70) {
+                swipeRef.current = null;
+                tugAndUnlock();
+              }
+            }}
+            onPointerUp={() => {
+              swipeRef.current = null;
+            }}
+            onPointerCancel={() => {
+              swipeRef.current = null;
+            }}
+            onTouchStart={(e) => {
+              const t = e.changedTouches[0];
+              if (t) swipeRef.current = { x: t.clientX, y: t.clientY, id: null };
+            }}
+            onTouchMove={(e) => {
+              const s = swipeRef.current;
+              const t = e.changedTouches[0];
+              if (!s || unlocked || !t) return;
+              const dy = t.clientY - s.y;
+              const dx = Math.abs(t.clientX - s.x);
+              if (dy > 78 && dx < 70) {
+                swipeRef.current = null;
+                tugAndUnlock();
+              }
+            }}
+            onTouchEnd={() => {
+              swipeRef.current = null;
+            }}
+          >
+            <div className="roof-beam" aria-hidden="true" />
+            <svg className="camera-photo" viewBox="0 0 340 330" role="img" aria-label={c.camAlt}>
+              <defs>
+                <linearGradient id="camBody" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stopColor="#fcfdfd" />
+                  <stop offset=".26" stopColor="#edf0f1" />
+                  <stop offset=".58" stopColor="#d3d9dc" />
+                  <stop offset=".84" stopColor="#aeb7bc" />
+                  <stop offset="1" stopColor="#8f9aa0" />
+                </linearGradient>
+                <linearGradient id="camCap" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stopColor="#ffffff" />
+                  <stop offset=".3" stopColor="#f2f4f5" />
+                  <stop offset=".65" stopColor="#dde2e5" />
+                  <stop offset="1" stopColor="#a7b1b7" />
+                </linearGradient>
+                <linearGradient id="camMetal" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#dfe4e7" />
+                  <stop offset=".55" stopColor="#a9b2b8" />
+                  <stop offset="1" stopColor="#7e898f" />
+                </linearGradient>
+                <radialGradient id="camBall" cx=".36" cy=".28" r=".9">
+                  <stop offset="0" stopColor="#54595f" />
+                  <stop offset=".38" stopColor="#26292d" />
+                  <stop offset=".78" stopColor="#0b0c0e" />
+                  <stop offset="1" stopColor="#030304" />
+                </radialGradient>
+                <radialGradient id="camLens" cx=".42" cy=".34" r=".82">
+                  <stop offset="0" stopColor="#46688c" />
+                  <stop offset=".3" stopColor="#1a2f47" />
+                  <stop offset=".62" stopColor="#070e18" />
+                  <stop offset="1" stopColor="#000000" />
+                </radialGradient>
+                <linearGradient id="camShadeR" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset=".55" stopColor="rgba(20,30,34,0)" />
+                  <stop offset="1" stopColor="rgba(20,30,34,.34)" />
+                </linearGradient>
+              </defs>
+
+              <g transform="rotate(4 276 92)">
+                <rect x="266" y="26" width="21" height="118" rx="10" fill="url(#camBody)" stroke="#98a2a8" strokeWidth="1" />
+                <rect x="270" y="34" width="5" height="102" rx="2.5" fill="rgba(255,255,255,.65)" />
+              </g>
+              <rect x="112" y="2" width="116" height="17" rx="6" fill="url(#camMetal)" />
+              <circle cx="130" cy="10.5" r="3" fill="#5d686e" />
+              <circle cx="210" cy="10.5" r="3" fill="#5d686e" />
+              <path d="M148 19 h44 l-6 30 h-32 Z" fill="url(#camMetal)" />
+              <ellipse cx="170" cy="50" rx="24" ry="7" fill="#78838a" />
+
+              <path
+                d="M170 44 C112 44 84 64 82 106 C80 148 86 190 98 227 C110 265 136 294 170 294 C204 294 230 265 242 227 C254 190 260 148 258 106 C256 64 228 44 170 44 Z"
+                fill="url(#camBody)"
+              />
+              <path
+                d="M170 44 C112 44 84 64 82 106 C81.4 116 81.6 124 82.4 132 L257.6 132 C258.4 124 258.6 116 258 106 C256 64 228 44 170 44 Z"
+                fill="url(#camCap)"
+              />
+              <path d="M82.4 132 H257.6" stroke="rgba(70,82,88,.4)" strokeWidth="1.4" />
+              <path d="M84.5 146 C120 141 220 141 255.5 146 L254.5 163 C218 158 122 158 85.5 163 Z" fill="#101214" />
+              <path
+                d="M84.5 146 C120 141 220 141 255.5 146 L255.2 151 C219 146.4 121 146.4 84.8 151 Z"
+                fill="rgba(255,255,255,.14)"
+              />
+              <path
+                d="M170 44 C112 44 84 64 82 106 C80 148 86 190 98 227 C110 265 136 294 170 294 C204 294 230 265 242 227 C254 190 260 148 258 106 C256 64 228 44 170 44 Z"
+                fill="url(#camShadeR)"
+              />
+              <ellipse cx="112" cy="120" rx="13" ry="66" fill="rgba(255,255,255,.34)" transform="rotate(7 112 120)" />
+              <ellipse cx="104" cy="238" rx="8" ry="34" fill="rgba(255,255,255,.20)" transform="rotate(12 104 238)" />
+
+              <circle cx="170" cy="228" r="66" fill="url(#camBall)" />
+              <ellipse cx="140" cy="188" rx="26" ry="13" fill="rgba(255,255,255,.13)" transform="rotate(-24 140 188)" />
+              <circle cx="170" cy="230" r="41" fill="#0a0b0c" />
+              <circle cx="170" cy="230" r="41" fill="none" stroke="#3c4247" strokeWidth="2.4" />
+              <circle cx="170" cy="230" r="34.5" fill="none" stroke="#17191c" strokeWidth="3" />
+              <circle cx="170" cy="230" r="29" fill="url(#camLens)" />
+              <circle cx="170" cy="230" r="29" fill="none" stroke="rgba(140,180,220,.28)" strokeWidth="1.2" />
+              <circle cx="170" cy="230" r="16.5" fill="#04070c" />
+              <circle cx="170" cy="230" r="16.5" fill="none" stroke="#22374e" strokeWidth="1.6" />
+              <circle cx="170" cy="230" r="8" fill="#010204" />
+              <circle cx="170" cy="230" r="8" fill="none" stroke="rgba(110,160,210,.35)" strokeWidth="1" />
+              <ellipse cx="159" cy="216" rx="8.5" ry="5" fill="rgba(215,235,255,.75)" transform="rotate(-32 159 216)" />
+              <circle cx="181" cy="243" r="3.2" fill="rgba(120,190,255,.5)" />
+              <circle cx="164" cy="224" r="2" fill="rgba(255,255,255,.85)" />
+              <circle cx="128" cy="272" r="4.6" fill="#f5c86e" />
+              <circle cx="128" cy="272" r="4.6" fill="none" stroke="rgba(0,0,0,.45)" strokeWidth="1" />
+              <circle cx="212" cy="272" r="4.6" fill="#f5c86e" />
+              <circle cx="212" cy="272" r="4.6" fill="none" stroke="rgba(0,0,0,.45)" strokeWidth="1" />
+              <circle cx="170" cy="281" r="3" fill="#37e08a" />
+              <circle cx="170" cy="281" r="5.6" fill="none" stroke="rgba(55,224,138,.35)" strokeWidth="1.4" />
+              <circle cx="158" cy="279" r="1.3" fill="rgba(0,0,0,.55)" />
+              <circle cx="182" cy="279" r="1.3" fill="rgba(0,0,0,.55)" />
+            </svg>
+
+            <svg className="stage-wires" ref={svgRef} viewBox="0 0 600 340" role="img" aria-label={c.svgLabel}>
+              <defs>
+                <linearGradient id="metalGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#e8ecee" />
+                  <stop offset=".5" stopColor="#aeb7bc" />
+                  <stop offset="1" stopColor="#8d979d" />
+                </linearGradient>
+                <linearGradient id="jackGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stopColor="#57b6f2" />
+                  <stop offset=".5" stopColor="#1e88e5" />
+                  <stop offset="1" stopColor="#0d5cad" />
+                </linearGradient>
+              </defs>
+
+              <ellipse cx="300" cy="318" rx="185" ry="13" fill="rgba(70,190,160,.16)" />
+              <ellipse cx="300" cy="318" rx="120" ry="8" fill="none" stroke="rgba(160,255,215,.28)" strokeWidth="2" />
+
+              <path
+                ref={hitAPathRef}
+                className="cable-hit"
+                d="M 276 4 Q 276 64 276 104"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  startCableDrag(0, e.clientX, e.clientY, e.pointerId);
+                }}
+              />
+              <path
+                ref={hitBPathRef}
+                className="cable-hit"
+                d="M 306 4 Q 306 84 306 154"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  startCableDrag(1, e.clientX, e.clientY, e.pointerId);
+                }}
+                onTouchStart={(e) => {
+                  if (e.cancelable) e.preventDefault();
+                  const t = e.changedTouches[0];
+                  if (t) startCableDrag(1, t.clientX, t.clientY, null);
+                }}
+              />
+              <path ref={cableAPathRef} className="cable-line" stroke="#232a2e" strokeWidth="7" d="M 276 4 Q 276 64 276 104" />
+              <path ref={cableBPathRef} className="cable-line" stroke="#37474f" strokeWidth="9" d="M 306 4 Q 306 84 306 154" />
+              <path ref={cableBHiPathRef} className="cable-line" stroke="#546e7a" strokeWidth="3" d="M 306 4 Q 306 84 306 154" />
+
+              <g
+                ref={endARef}
+                className="jack"
+                transform="translate(276 104)"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  startCableDrag(0, e.clientX, e.clientY, e.pointerId);
+                }}
+                onTouchStart={(e) => {
+                  if (e.cancelable) e.preventDefault();
+                  const t = e.changedTouches[0];
+                  if (t) startCableDrag(0, t.clientX, t.clientY, null);
+                }}
+              >
+                <circle className="jack-touch" cx="0" cy="10" r="56" />
+                <rect x="-6" y="-2" width="12" height="17" rx="3.5" fill="#263238" />
+                <rect x="-3.5" y="14" width="7" height="11" rx="2" fill="url(#metalGrad)" />
+              </g>
+
+              <g
+                ref={endBRef}
+                className="jack"
+                role="button"
+                aria-label={c.jackLabel}
+                tabIndex={0}
+                transform="translate(306 154)"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  startCableDrag(1, e.clientX, e.clientY, e.pointerId);
+                }}
+                onTouchStart={(e) => {
+                  if (e.cancelable) e.preventDefault();
+                  const t = e.changedTouches[0];
+                  if (t) startCableDrag(1, t.clientX, t.clientY, null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    tugAndUnlock();
+                  }
+                }}
+              >
+                <circle className="jack-touch" cx="0" cy="24" r="78" />
+                <circle className="jack-pulse" cx="0" cy="26" r="24" />
+                <path d="M-8 -3 L8 -3 L5.5 15 L-5.5 15 Z" fill="#1565c0" />
+                <path d="M-7 3 L7 3 M-6.6 8 L6.6 8" stroke="#0d47a1" strokeWidth="1.6" />
+                <rect x="-11" y="14" width="22" height="33" rx="3.5" fill="url(#jackGrad)" stroke="#0b4f96" strokeWidth="1.4" />
+                <rect x="-11" y="14" width="22" height="33" rx="3.5" fill="rgba(255,255,255,.14)" />
+                <g stroke="#ffd54f" strokeWidth="2">
+                  <line x1="-7.5" y1="43" x2="-7.5" y2="48" />
+                  <line x1="-4.5" y1="43" x2="-4.5" y2="48" />
+                  <line x1="-1.5" y1="43" x2="-1.5" y2="48" />
+                  <line x1="1.5" y1="43" x2="1.5" y2="48" />
+                  <line x1="4.5" y1="43" x2="4.5" y2="48" />
+                  <line x1="7.5" y1="43" x2="7.5" y2="48" />
+                </g>
+                <g strokeWidth="2.4">
+                  <line x1="-7" y1="18" x2="-7" y2="42" stroke="#ff9800" />
+                  <line x1="-3.5" y1="18" x2="-3.5" y2="42" stroke="#4caf50" />
+                  <line x1="0" y1="18" x2="0" y2="42" stroke="#2196f3" />
+                  <line x1="3.5" y1="18" x2="3.5" y2="42" stroke="#795548" />
+                  <line x1="7" y1="18" x2="7" y2="42" stroke="#9c27b0" />
+                </g>
+                <path d="M-4 14 L-1 -3 L4 -3 L3 14 Z" fill="#42a5f5" stroke="#0b4f96" strokeWidth="1.2" />
+              </g>
+            </svg>
+          </div>
+
+          <div className="hint-chip">
+            <span>{unlocked ? c.hintDone : c.hintLock}</span>
+            {!unlocked && <span className="swipe-note">{c.swipeNote}</span>}
+          </div>
+          <p className="unlocked-note">{c.unlockedNote}</p>
+        </section>
+
+        {/* RIGHT: dark green glossy login & landing actions */}
+        <section className="panel-right" aria-label={lang === 'bn' ? 'লগইন' : 'Login'}>
+          <div className={`login-card ${shakeCard ? 'shake' : ''}`} onAnimationEnd={() => setShakeCard(false)}>
+            {/* Landing-Only Tools: Live Pitch Deck & Tech Docs (/docs) */}
+            {onOpenDocs && (
+              <div className="landing-tools-row">
+                <button
+                  className="docs-bar"
+                  type="button"
+                  disabled={!unlocked}
+                  onClick={() => onOpenDocs()}
+                >
+                  <span className="docs-left">
+                    <BookOpen className="h-4 w-4 shrink-0 text-[#6b5518]" />
+                    <span>{c.docsText}</span>
+                  </span>
+                  <span className="docs-badge">{c.docsBadge}</span>
+                </button>
+              </div>
+            )}
+
+            {/* Quick 1-click demo login calling real backend /auth/login */}
+            <div className="quick-box">
+              <div className="quick-head">
+                <span className="q-title">
+                  <Sparkles className="h-4 w-4 text-[#b07d10]" />
+                  <span>{c.quickTitle}</span>
+                </span>
+                <span className="q-note">{c.quickNote}</span>
+              </div>
+              <div className="quick-grid">
+                <button
+                  className="demo-btn demo-citizen"
+                  type="button"
+                  disabled={!unlocked || submitting}
+                  onClick={() => void handleQuickDemo('civic')}
+                >
+                  <Users className="h-4 w-4" />
+                  <span>{c.demoCitizen}</span>
+                </button>
+                <button
+                  className="demo-btn demo-analyst"
+                  type="button"
+                  disabled={!unlocked || submitting}
+                  onClick={() => void handleQuickDemo('analyst')}
+                >
+                  <Search className="h-4 w-4" />
+                  <span>{c.demoAnalyst}</span>
+                </button>
+                <button
+                  className="demo-btn demo-operator"
+                  type="button"
+                  disabled={!unlocked || submitting}
+                  onClick={() => void handleQuickDemo('operator')}
+                >
+                  <Settings className="h-4 w-4" />
+                  <span>{c.demoOperator}</span>
+                </button>
+                <button
+                  className="demo-btn demo-admin"
+                  type="button"
+                  disabled={!unlocked || submitting}
+                  onClick={() => void handleQuickDemo('admin')}
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>{c.demoAdmin}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Role tabs */}
+            {!registering && (
+              <div className="role-tabs" role="tablist">
+                <button
+                  className={`role-tab ${currentTab === 'civic' ? 'active' : ''}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={currentTab === 'civic'}
+                  disabled={!unlocked || submitting}
+                  onClick={() => {
+                    setCurrentTab('civic');
+                    setError(null);
+                  }}
+                >
+                  <Users className="h-4 w-4" />
+                  <span>{c.tabCivic}</span>
+                </button>
+                <button
+                  className={`role-tab ${currentTab === 'operations' ? 'active' : ''}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={currentTab === 'operations'}
+                  disabled={!unlocked || submitting}
+                  onClick={() => {
+                    setCurrentTab('operations');
+                    setError(null);
+                  }}
+                >
+                  <Activity className="h-4 w-4" />
+                  <span>{c.tabOps}</span>
+                </button>
+                <button
+                  className={`role-tab ${currentTab === 'admin' ? 'active' : ''}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={currentTab === 'admin'}
+                  disabled={!unlocked || submitting}
+                  onClick={() => {
+                    setCurrentTab('admin');
+                    setError(null);
+                  }}
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>{c.tabAdmin}</span>
+                </button>
+              </div>
+            )}
+
+            {!registering ? (
               <div>
-                <h1 className="text-xl font-black tracking-tight text-[#FFFDF8]">Urban Water-logged AI</h1>
-                <p className="text-xs uppercase tracking-[0.22em] text-[#DDD6C8] font-semibold">
-                  {lang === 'bn' ? 'ঢাকা সিটি কর্পোরেশন • প্লাবন নিয়ন্ত্রণ ব্যবস্থা' : 'Dhaka Municipal Flood Defense System'}
-                </p>
-              </div>
-            </div>
+                <div className="login-head">
+                  <span className="login-badge">
+                    <CivicWaterLogo compact className="h-8 w-8" />
+                  </span>
+                  <div>
+                    <h2>{c.roleCopy[currentTab].title}</h2>
+                    <p>{c.brand}</p>
+                  </div>
+                  <span className="secure-label">{c.secureLabel}</span>
+                </div>
+                <p className="login-sub">{c.roleCopy[currentTab].desc}</p>
 
-            {/* Language Switcher */}
-            <div className="flex items-center gap-1 bg-[#1E4D43]/90 backdrop-blur border border-[#2D6659] rounded-lg p-1 text-xs">
-              <button
-                type="button"
-                onClick={() => setLang('bn')}
-                className={`px-2.5 py-1 rounded font-bold transition ${
-                  lang === 'bn' ? 'bg-[#B68A35] text-white shadow' : 'text-[#DDD6C8] hover:text-white'
-                }`}
-              >
-                বাংলা
-              </button>
-              <button
-                type="button"
-                onClick={() => setLang('en')}
-                className={`px-2.5 py-1 rounded font-bold transition ${
-                  lang === 'en' ? 'bg-[#B68A35] text-white shadow' : 'text-[#DDD6C8] hover:text-white'
-                }`}
-              >
-                English
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-8 max-w-xl bg-[#163E34]/85 backdrop-blur-md border border-[#3A7E6C]/60 rounded-2xl p-6 shadow-xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#B68A35]/50 bg-[#B68A35]/25 px-3 py-1 text-xs font-semibold text-[#FFFDF8]">
-              <Activity className="h-3.5 w-3.5 text-[#E5B555]" /> Simulation Benchmark &bull; Dhaka Municipal Pilot
-            </span>
-            <h2 className="mt-3.5 text-2xl xl:text-3xl font-black leading-tight text-[#FFFDF8]">
-              {lang === 'bn'
-                ? 'এআই সেন্সর সনাক্তকরণ, স্বয়ংক্রিয় পাম্পিং ও পরিচ্ছন্নতা কমান্ড'
-                : 'End-to-End AI Sensing, Smart Dewatering & Debris Disposal'}
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#DDD6C8]">
-              {lang === 'bn'
-                ? 'ঢাকার ৫০টি প্রধান জলাবদ্ধ পয়েন্টে ডুয়াল আল্ট্রাসনিক সেন্সর ও সিসিটিভি ক্যামেরা দিয়ে পানি ও ময়লা শনাক্তকরণ। আঞ্চলিক বিশ্লেষক সরাসরি পাম্প চালু করেন এবং পানি নিষ্কাশনের পর জমে থাকা বর্জ্য সিটি কর্পোরেশনের মাধ্যমে অপসারণ নিশ্চিত করা হয়।'
-                : 'Monitors 50 Dhaka hotspots via IoT dual-ultrasonic sensors and edge CCTV. Regional Analysts verify imagery and actuate high-capacity pumps with local deterministic safety gates. Post-dewatering debris is auto-flagged and dispatched to municipal crews.'}
-            </p>
-          </div>
-        </div>
-
-        {/* Slideshow Controls & Honest Illustrative Label */}
-        <div className="relative z-10 space-y-4 mt-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-[#163E34]/90 backdrop-blur-md border border-[#3A7E6C]/60 text-xs text-[#DDD6C8] shadow-lg">
-            <div className="flex items-center gap-2">
-              <MapPin className="w-3.5 h-3.5 text-[#E5B555] shrink-0" />
-              <span className="font-semibold text-[#FFFDF8]">
-                {lang === 'bn' ? SLIDES[currentSlide].locationBn : SLIDES[currentSlide].locationEn}
-              </span>
-              <span className="text-[10px] text-[#DDD6C8] border-l border-[#3A7E6C]/60 pl-2">
-                {lang === 'bn' ? 'ঢাকার বাস্তব লোকেশন ও ড্রেনেজ অববাহিকা' : 'Real Dhaka municipal location & drainage basin'}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1">
-                {SLIDES.map((_, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setCurrentSlide(idx)}
-                    aria-label={`Go to slide ${idx + 1}`}
-                    className={`h-1.5 rounded-full transition-all ${
-                      idx === currentSlide ? 'w-5 bg-[#E5B555]' : 'w-1.5 bg-[#3A7E6C] hover:bg-[#DDD6C8]'
-                    }`}
-                  />
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsPaused((prev) => !prev)}
-                className="p-1 rounded text-[#DDD6C8] hover:text-white transition"
-                title={isPaused ? 'Play slideshow' : 'Pause slideshow'}
-              >
-                {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => setCurrentSlide((prev) => (prev - 1 + SLIDES.length) % SLIDES.length)}
-                className="p-1 rounded text-[#DDD6C8] hover:text-white transition"
-                title="Previous slide"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setCurrentSlide((prev) => (prev + 1) % SLIDES.length)}
-                className="p-1 rounded text-[#DDD6C8] hover:text-white transition"
-                title="Next slide"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* 4 Feature Cards */}
-          <div className="grid grid-cols-2 gap-3">
-            {[
-              ['১. লাইভ এআই প্রেডিকশন', 'HistGradientBoosting (95.3% acc) বাংলা ও ইংরেজি ব্যাখ্যাসহ'],
-              ['২. রিজিওনাল জিপিইউ স্টেশন', 'অ্যানালিস্টের সিসিটিভি যাচাই ও পাম্প অ্যাকচুয়েশন'],
-              ['৩. ১২টি সেফটি ইন্টারলক', 'ড্রাই-রান ও পাওয়ার ফল্ট প্রতিরোধক অটোমেটিক গেট'],
-              ['৪. পানি নামার পর বর্জ্য অপসারণ', 'সিসিটিভি দ্বারা ময়লা সনাক্তকরণ -> ডিএনসিসি টিম ডিসপ্যাচ'],
-            ].map(([title, detail]) => (
-              <div key={title} className="rounded-xl border border-[#3A7E6C]/60 bg-[#163E34]/85 p-3 backdrop-blur-md shadow-md">
-                <p className="text-xs font-bold text-[#FFFDF8] flex items-center gap-1.5">
-                  <BadgeCheck className="w-3.5 h-3.5 text-[#E5B555] shrink-0" /> {title}
-                </p>
-                <p className="mt-1 text-[11px] text-[#DDD6C8] leading-snug">{detail}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Right Login / Registration Form Section */}
-      <section className="flex flex-col justify-center px-6 py-8 sm:px-12 xl:px-14 overflow-y-auto bg-[#F5F0E6]">
-        <div className="w-full max-w-md mx-auto space-y-5 animate-fade-in">
-          {/* Mobile Top Header */}
-          <div className="flex items-center justify-between lg:hidden mb-1">
-            <div className="flex items-center gap-2">
-              <CivicWaterLogo compact />
-              <div>
-                <h1 className="font-bold text-sm text-[#263238]">Urban Water-logged AI</h1>
-                <p className="text-[10px] text-[#66706B]">Dhaka Municipal Pilot</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1 bg-[#FFFDF8] border border-[#DDD6C8] rounded p-0.5 text-xs">
-              <button
-                type="button"
-                onClick={() => setLang('bn')}
-                className={`px-2 py-0.5 rounded text-[11px] font-bold ${lang === 'bn' ? 'bg-[#173D35] text-white' : 'text-[#66706B]'}`}
-              >
-                বাং
-              </button>
-              <button
-                type="button"
-                onClick={() => setLang('en')}
-                className={`px-2 py-0.5 rounded text-[11px] font-bold ${lang === 'en' ? 'bg-[#173D35] text-white' : 'text-[#66706B]'}`}
-              >
-                EN
-              </button>
-            </div>
-          </div>
-
-          {/* Direct /docs Pitch Deck & Whitepaper Showcase Button */}
-          {onOpenDocs && (
-            <button
-              type="button"
-              onClick={onOpenDocs}
-              className="w-full py-2.5 px-4 rounded-2xl border border-[#B68A35]/50 bg-gradient-to-r from-[#B68A35]/15 via-[#FFFDF8] to-[#173D35]/10 hover:border-[#173D35] hover:shadow-md text-xs font-bold text-[#173D35] flex items-center justify-between transition cursor-pointer"
-            >
-              <span className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-[#B68A35]" />
-                <span>{lang === 'bn' ? '📖 লাইভ ডকস ও পিচ ডেক (/docs)' : '📖 Live Pitch Deck & Tech Docs (/docs)'}</span>
-              </span>
-              <span className="text-[10px] uppercase font-black text-[#B68A35] bg-[#B68A35]/15 px-2 py-0.5 rounded border border-[#B68A35]/30">
-                YC Pitch Deck
-              </span>
-            </button>
-          )}
-
-          {/* Quick Demo 1-Click Login Bar at TOP for instant convenience */}
-          <div className="rounded-2xl border border-[#DDD6C8] bg-[#FFFDF8] p-3.5 space-y-2 shadow-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold tracking-wide text-[#173D35] flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#B68A35]" />
-                {lang === 'bn' ? '১-ক্লিকে সরাসরি ডেমো প্রবেশ:' : 'Quick 1-Click Demo Login:'}
-              </span>
-              <span className="text-[10px] text-[#66706B] font-mono">No password required</span>
-            </div>
-            <div className="grid grid-cols-4 gap-1.5">
-              <button
-                type="button"
-                onClick={() => handleQuickDemo('civic')}
-                className="px-2 py-2 rounded-xl bg-[#173D35] hover:bg-[#1E4D43] text-xs font-bold text-white transition-all text-center shadow-sm hover:scale-105 active:scale-95"
-                title="Citizen Public Portal"
-              >
-                👥 Citizen
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickDemo('analyst')}
-                className="px-2 py-2 rounded-xl bg-[#5D7A4E] hover:bg-[#4D6640] text-xs font-bold text-white transition-all text-center shadow-sm hover:scale-105 active:scale-95"
-                title="Hydrological & Vision Analyst"
-              >
-                🔬 Analyst
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickDemo('operator')}
-                className="px-2 py-2 rounded-xl bg-[#B68A35] hover:bg-[#9E7528] text-xs font-bold text-white transition-all text-center shadow-sm hover:scale-105 active:scale-95"
-                title="Pump Station Operator"
-              >
-                ⚙️ Operator
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickDemo('admin')}
-                className="px-2 py-2 rounded-xl bg-[#263238] hover:bg-[#37474F] text-xs font-bold text-white transition-all text-center shadow-sm hover:scale-105 active:scale-95"
-                title="DNCC Executive Admin"
-              >
-                🛡️ Admin
-              </button>
-            </div>
-          </div>
-
-          {/* Portal Selector Tabs (only shown on Login mode) */}
-          {!registering && (
-            <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-[#DDD6C8] bg-[#DDD6C8]/40 p-1.5">
-              {(['civic', 'operations', 'admin'] as AuthPortalName[]).map((item) => {
-                const Icon = portalCopy[item].icon;
-                const label =
-                  item === 'civic'
-                    ? lang === 'bn' ? 'নাগরিক' : 'Civic'
-                    : item === 'operations'
-                    ? lang === 'bn' ? 'অপারেশনস' : 'Operations'
-                    : lang === 'bn' ? 'প্রশাসন' : 'Admin';
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => changePortal(item)}
-                    className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-all ${
-                      portal === item
-                        ? 'bg-[#173D35] text-white shadow-sm'
-                        : 'text-[#263238] hover:bg-[#FFFDF8]'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Form Card */}
-          <div className="rounded-2xl border border-[#DDD6C8] bg-[#FFFDF8] p-6 sm:p-7 shadow-md relative">
-            <div className="flex items-center justify-between mb-3">
-              <span className="inline-flex rounded-xl bg-[#173D35]/10 p-2 text-[#173D35]">
-                <CurrentIcon className="h-5 w-5" />
-              </span>
-              <span className="text-[11px] font-semibold text-[#66706B] uppercase tracking-wider">
-                {registering ? (lang === 'bn' ? 'নতুন অ্যাকাউন্ট নিবন্ধন' : 'Simple Registration') : (lang === 'bn' ? 'নিরাপদ লগইন' : 'Secure Login')}
-              </span>
-            </div>
-
-            <h2 className="text-xl font-bold text-[#263238]">
-              {registering
-                ? lang === 'bn'
-                  ? 'সহজ অ্যাকাউন্ট নিবন্ধন'
-                  : 'Easy Account Registration'
-                : lang === 'bn'
-                ? portalCopy[portal].titleBn
-                : portalCopy[portal].title}
-            </h2>
-            <p className="mt-1 text-xs text-[#66706B]">
-              {registering
-                ? lang === 'bn'
-                  ? 'শুধু নাম ও পাসওয়ার্ড দিয়ে যে কোনো রোলে অ্যাকাউন্ট তৈরি করুন।'
-                  : 'Enter your name, password and select your role to get started.'
-                : lang === 'bn'
-                ? portalCopy[portal].subtitleBn
-                : portalCopy[portal].subtitle}
-            </p>
-
-            <form className="mt-5 space-y-4" onSubmit={handleSubmit}>
-              {/* Role Selection (WHEN REGISTERING) */}
-              {registering && (
-                <div>
-                  <label className="block mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#173D35]">
-                    {lang === 'bn' ? 'আপনার ভূমিকা নির্বাচন করুন (Select Role)' : 'Select Your Role'}
+                <form onSubmit={handleLoginSubmit} noValidate>
+                  <label>
+                    <span>{c.lblUser}</span>
+                    <input
+                      ref={userInputRef}
+                      type="text"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      placeholder={c.phUser}
+                      autoComplete="username"
+                      disabled={!unlocked || submitting}
+                    />
                   </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(['civic', 'analyst', 'operator', 'admin'] as UserRole[]).map((r) => {
-                      const item = roleInfo[r];
-                      const Icon = item.icon;
-                      const isSelected = selectedRole === r;
-                      return (
-                        <button
-                          key={r}
-                          type="button"
-                          onClick={() => setSelectedRole(r)}
-                          className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-all ${
-                            isSelected
-                              ? 'border-[#173D35] bg-[#173D35]/10 shadow-sm ring-1 ring-[#173D35]'
-                              : 'border-[#DDD6C8] bg-white hover:border-[#173D35]/60 text-[#263238]'
-                          }`}
-                        >
-                          <span className={`p-1.5 rounded-lg bg-[#173D35] text-white shrink-0 mt-0.5`}>
-                            <Icon className="h-3.5 w-3.5" />
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-[#263238] truncate">
-                              {lang === 'bn' ? item.labelBn : item.label}
-                            </p>
-                            <p className="text-[10px] text-[#66706B] truncate">
-                              {lang === 'bn' ? item.descBn : item.desc}
-                            </p>
-                          </div>
-                        </button>
-                      );
-                    })}
+                  <label>
+                    <span>{c.lblPass}</span>
+                    <span className="pass-wrap">
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder={c.phPass}
+                        autoComplete="current-password"
+                        disabled={!unlocked || submitting}
+                      />
+                      <button
+                        className="eye-btn"
+                        type="button"
+                        disabled={!unlocked || submitting}
+                        aria-label={showPassword ? c.eyeHide : c.eyeShow}
+                        onClick={() => setShowPassword((prev) => !prev)}
+                      >
+                        {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      </button>
+                    </span>
+                  </label>
+
+                  {error && (
+                    <p className="form-msg" role="status">
+                      {error}
+                    </p>
+                  )}
+
+                  <button className="login-btn" type="submit" disabled={!unlocked || submitting}>
+                    {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                    <span>{submitting ? c.signingIn : c.signInBtn}</span>
+                  </button>
+                </form>
+
+                <button
+                  className="reg-toggle"
+                  type="button"
+                  disabled={!unlocked || submitting}
+                  onClick={() => {
+                    setRegistering(true);
+                    setError(null);
+                    window.setTimeout(() => regNameInputRef.current?.focus(), 60);
+                  }}
+                >
+                  {c.regToggle}
+                </button>
+              </div>
+            ) : (
+              <div>
+                <div className="login-head">
+                  <span className="login-badge">
+                    <UserPlus className="h-6 w-6 text-[#c9ffe4]" />
+                  </span>
+                  <div>
+                    <h2>{c.regH2}</h2>
+                    <p>{c.brand}</p>
                   </div>
                 </div>
-              )}
+                <p className="login-sub">{c.regSub}</p>
 
-              {/* Username Input */}
-              <label className="block">
-                <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#263238]">
-                  {lang === 'bn' ? 'ব্যবহারকারীর নাম / পূর্ণ নাম (Username / Name)' : 'Username / Name'}
-                </span>
-                <div className="relative">
-                  <Building2 className="absolute left-3 top-3 h-4 w-4 text-[#66706B]" />
-                  <input
-                    autoComplete="username"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    className="w-full rounded-xl border border-[#DDD6C8] bg-white py-2.5 pl-9 pr-3 text-xs text-[#263238] placeholder-[#66706B] outline-none focus:border-[#173D35] focus:ring-1 focus:ring-[#173D35] transition"
-                    placeholder={
-                      registering
-                        ? (lang === 'bn' ? 'যেমন: Fahim Sadik বা fahim' : 'e.g. Fahim Sadik or fahim')
-                        : (lang === 'bn' ? 'ব্যবহারকারীর নাম লিখুন' : 'Enter username')
-                    }
-                    required
-                  />
-                </div>
-              </label>
-
-              {/* Password Input */}
-              <label className="block">
-                <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#263238]">
-                  {lang === 'bn' ? 'পাসওয়ার্ড (Password)' : 'Password'}
-                </span>
-                <div className="relative">
-                  <LockKeyhole className="absolute left-3 top-3 h-4 w-4 text-[#66706B]" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete={registering ? 'new-password' : 'current-password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-xl border border-[#DDD6C8] bg-white py-2.5 pl-9 pr-10 text-xs text-[#263238] placeholder-[#66706B] outline-none focus:border-[#173D35] focus:ring-1 focus:ring-[#173D35] transition"
-                    placeholder={
-                      registering
-                        ? (lang === 'bn' ? 'পাসওয়ার্ড দিন (যেমন: 12345678)' : 'Enter password (e.g. 12345678)')
-                        : (lang === 'bn' ? 'পাসওয়ার্ড প্রবেশ করান' : 'Enter password')
-                    }
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-2.5 text-[#66706B] hover:text-[#263238]"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </label>
-
-              {/* OPTIONAL EXTRA DETAILS TOGGLE (ONLY IN REGISTRATION) */}
-              {registering && (
-                <div className="border border-[#DDD6C8] rounded-xl bg-[#F5F0E6]/50 p-3 space-y-3">
-                  <button
-                    type="button"
-                    onClick={() => setShowExtraDetails(!showExtraDetails)}
-                    className="w-full flex items-center justify-between text-left text-xs font-medium text-[#66706B] hover:text-[#173D35] transition"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <Briefcase className="h-3.5 w-3.5 text-[#173D35]" />
-                      {lang === 'bn' ? 'অতিরিক্ত বিবরণ (ঐচ্ছিক / Optional)' : 'Additional Details (Optional)'}
+                <form onSubmit={handleRegisterSubmit} noValidate>
+                  <label>
+                    <span>{c.lblRegName}</span>
+                    <input
+                      ref={regNameInputRef}
+                      type="text"
+                      value={regUsername}
+                      onChange={(e) => setRegUsername(e.target.value)}
+                      placeholder={c.phRegName}
+                      autoComplete="username"
+                      disabled={!unlocked || submitting}
+                    />
+                  </label>
+                  <label>
+                    <span>{c.lblRegPhone}</span>
+                    <input
+                      type="tel"
+                      value={regPhone}
+                      onChange={(e) => setRegPhone(e.target.value)}
+                      placeholder={c.phRegPhone}
+                      autoComplete="tel"
+                      disabled={!unlocked || submitting}
+                    />
+                  </label>
+                  <label>
+                    <span>{c.lblRegRole}</span>
+                    <select
+                      value={regRole}
+                      onChange={(e) => setRegRole(e.target.value as UserRole)}
+                      disabled={!unlocked || submitting}
+                    >
+                      <option value="civic">{c.demoCitizen}</option>
+                      <option value="analyst">{c.demoAnalyst}</option>
+                      <option value="operator">{c.demoOperator}</option>
+                      <option value="admin">{c.demoAdmin}</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>{c.lblRegPass}</span>
+                    <span className="pass-wrap">
+                      <input
+                        type={showRegPassword ? 'text' : 'password'}
+                        value={regPassword}
+                        onChange={(e) => setRegPassword(e.target.value)}
+                        placeholder={c.phPass}
+                        autoComplete="new-password"
+                        disabled={!unlocked || submitting}
+                      />
+                      <button
+                        className="eye-btn"
+                        type="button"
+                        disabled={!unlocked || submitting}
+                        aria-label={showRegPassword ? c.eyeHide : c.eyeShow}
+                        onClick={() => setShowRegPassword((prev) => !prev)}
+                      >
+                        {showRegPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      </button>
                     </span>
-                    {showExtraDetails ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                  </button>
+                  </label>
 
-                  {showExtraDetails && (
-                    <div className="space-y-2.5 pt-1">
-                      <div className="grid grid-cols-2 gap-2">
-                        <label className="block">
-                          <span className="mb-1 block text-[10px] text-[#66706B]">
-                            {lang === 'bn' ? 'ফোন নম্বর' : 'Phone'}
-                          </span>
-                          <div className="relative">
-                            <Phone className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#66706B]" />
-                            <input
-                              value={phone}
-                              onChange={(e) => setPhone(e.target.value)}
-                              className="w-full rounded-lg border border-[#DDD6C8] bg-white py-2 pl-8 pr-2 text-xs text-[#263238] outline-none focus:border-[#173D35]"
-                              placeholder="01726682245"
-                            />
-                          </div>
-                        </label>
-                        <label className="block">
-                          <span className="mb-1 block text-[10px] text-[#66706B]">
-                            {lang === 'bn' ? 'এমপ্লয়ী আইডি' : 'Employee ID'}
-                          </span>
-                          <input
-                            value={employeeId}
-                            onChange={(e) => setEmployeeId(e.target.value)}
-                            className="w-full rounded-lg border border-[#DDD6C8] bg-white py-2 px-2.5 text-xs text-[#263238] outline-none focus:border-[#173D35]"
-                            placeholder="DWASA-ANL-2026"
-                          />
-                        </label>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        <label className="block">
-                          <span className="mb-1 block text-[10px] text-[#66706B]">
-                            {lang === 'bn' ? 'বিভাগ' : 'Department'}
-                          </span>
-                          <input
-                            value={department}
-                            onChange={(e) => setDepartment(e.target.value)}
-                            className="w-full rounded-lg border border-[#DDD6C8] bg-white py-2 px-2.5 text-xs text-[#263238] outline-none focus:border-[#173D35]"
-                            placeholder="DWASA Drainage"
-                          />
-                        </label>
-                        <label className="block">
-                          <span className="mb-1 block text-[10px] text-[#66706B]">
-                            {lang === 'bn' ? 'জোন' : 'Assigned Zone'}
-                          </span>
-                          <div className="relative">
-                            <MapPin className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#66706B]" />
-                            <input
-                              value={assignedZone}
-                              onChange={(e) => setAssignedZone(e.target.value)}
-                              className="w-full rounded-lg border border-[#DDD6C8] bg-white py-2 pl-8 pr-2 text-xs text-[#263238] outline-none focus:border-[#173D35]"
-                              placeholder="Mirpur zone"
-                            />
-                          </div>
-                        </label>
-                      </div>
-                    </div>
+                  {error && (
+                    <p className="form-msg" role="status">
+                      {error}
+                    </p>
                   )}
-                </div>
-              )}
 
-              {/* Error Message Box */}
-              {error && (
-                <div role="alert" className="rounded-xl border border-[#B85042]/40 bg-[#B85042]/10 px-3.5 py-2.5 text-xs text-[#B85042] shadow-sm">
-                  <p className="font-semibold">{lang === 'bn' ? '⚠️ ত্রুটি ঘটেছে:' : '⚠️ Error:'}</p>
-                  <p className="mt-0.5">{error}</p>
-                </div>
-              )}
-
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={submitting}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#173D35] hover:bg-[#1E4D43] px-4 py-3 text-xs font-bold text-[#FFFDF8] shadow-md transition-all duration-200 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
-              >
-                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                {registering
-                  ? (lang === 'bn' ? 'নিবন্ধন সম্পন্ন করে প্রবেশ করুন' : 'Complete Registration & Enter')
-                  : (lang === 'bn' ? 'নিরাপদে প্রবেশ করুন' : 'Sign in Securely')}
-              </button>
-            </form>
-
-            {/* Toggle Between Login and Registration */}
-            <div className="mt-5 text-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setRegistering(!registering);
-                  setError(null);
-                }}
-                className="text-xs font-semibold text-[#173D35] hover:underline transition"
-              >
-                {registering
-                  ? (lang === 'bn' ? '← ইতোমধ্যে অ্যাকাউন্ট আছে? লগইন করুন' : '← Already have an account? Sign in')
-                  : (lang === 'bn' ? '+ নতুন অ্যাকাউন্ট খুলতে চান? সহজ নিবন্ধন করুন' : '+ Need an account? Easy Registration')}
-              </button>
-            </div>
+                  <button className="login-btn" type="submit" disabled={!unlocked || submitting}>
+                    {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                    <span>{submitting ? c.registeringBtn : c.regBtn}</span>
+                  </button>
+                  <button
+                    className="reg-toggle"
+                    type="button"
+                    disabled={!unlocked || submitting}
+                    onClick={() => {
+                      setRegistering(false);
+                      setError(null);
+                      window.setTimeout(() => userInputRef.current?.focus(), 60);
+                    }}
+                  >
+                    {c.regBack}
+                  </button>
+                </form>
+              </div>
+            )}
           </div>
-        </div>
-      </section>
-    </main>
+        </section>
+      </main>
+    </div>
   );
 }

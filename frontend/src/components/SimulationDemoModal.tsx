@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { useLanguage } from '../contexts/LanguageContext';
+import { AuthenticatedImage } from './AuthenticatedImage';
 
 interface SimulationDemoModalProps {
   isOpen: boolean;
@@ -317,25 +318,25 @@ export const SimulationDemoModal: React.FC<SimulationDemoModalProps> = ({
   const currentStage = getStageIndex(state);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#173D35]/60 p-2 sm:p-4 backdrop-blur-md overflow-y-auto">
-      <div className="relative flex max-h-[96vh] w-full max-w-6xl flex-col rounded-2xl border border-[#DDD6C8] bg-[#FFFDF8] text-[#263238] shadow-2xl overflow-hidden animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4 backdrop-blur-md overflow-y-auto">
+      <div className="relative flex max-h-[96vh] w-full max-w-6xl flex-col rounded-2xl border border-[#133e2d] bg-[#041d14] text-[#eafff3] shadow-2xl overflow-hidden animate-fade-in">
         
         {/* 1. Header with Hackathon Badge & Video Showcase Title */}
-        <div className="flex items-center justify-between border-b border-[#DDD6C8] bg-[#173D35] px-4 py-3 sm:px-6 text-[#FFFDF8]">
+        <div className="flex items-center justify-between border-b border-[#133e2d] bg-[#062218] px-4 py-3 sm:px-6 text-[#eafff3]">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#B68A35] text-white shadow-xs">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-600 text-white shadow-xs">
               <Video className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-extrabold text-[#FFFDF8] sm:text-lg tracking-tight">
+                <h2 className="text-base font-extrabold text-[#eafff3] sm:text-lg tracking-tight">
                   {bn ? '🎥 হ্যাকথন এন্ড-টু-এন্ড ভিডিও ওয়াকথ্রু' : '🎥 Hackathon End-to-End Video Showcase'}
                 </h2>
-                <span className="rounded-full bg-[#B68A35]/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#FFFDF8] border border-[#B68A35]/40">
+                <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#facc15] border border-amber-400/40">
                   {bn ? 'লাইভ সিস্টেম' : 'LIVE API SYSTEM'}
                 </span>
               </div>
-              <p className="text-xs text-[#DDD6C8]">
+              <p className="text-xs text-[#8db29f]">
                 {bn
                   ? 'এক ক্লিকে নাগরিক রিপোর্ট ➔ এআই ভিশন ➔ অ্যানালিস্ট ➔ অ্যাডমিন ➔ অপারেটর সেফটি ও পাম্প চালু।'
                   : 'Complete municipal pipeline: Civic ➔ Edge AI ➔ Analyst ➔ Admin ➔ Operator ➔ Blockchain.'}
@@ -344,7 +345,7 @@ export const SimulationDemoModal: React.FC<SimulationDemoModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[#DDD6C8] hover:bg-[#1E4D43] hover:text-white cursor-pointer"
+            className="rounded-lg p-1.5 text-[#8db29f] hover:bg-[#0b3324] hover:text-[#eafff3] cursor-pointer"
             title={bn ? 'বন্ধ করুন' : 'Close'}
           >
             <X className="h-5 w-5" />
@@ -352,13 +353,13 @@ export const SimulationDemoModal: React.FC<SimulationDemoModalProps> = ({
         </div>
 
         {/* 2. Top Interactive Showcase Controller */}
-        <div className="border-b border-[#DDD6C8] bg-[#F5F0E6] px-4 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="border-b border-[#133e2d] bg-[#041911] px-4 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold text-[#263238]">{bn ? 'দৃশ্যকল্প:' : 'Scenario:'}</span>
+            <span className="text-xs font-bold text-[#eafff3]">{bn ? 'দৃশ্যকল্প:' : 'Scenario:'}</span>
             <select
               value={activeRun?.scenario_id || selectedScenarioId}
               onChange={(e) => void handleStartScenario(e.target.value)}
-              className="rounded-lg border border-[#DDD6C8] bg-[#FFFDF8] px-3 py-1.5 text-xs font-semibold text-[#263238] focus:border-[#173D35] focus:outline-none"
+              className="rounded-lg border border-[#133e2d] bg-[#062218] px-3 py-1.5 text-xs font-semibold text-[#eafff3] focus:border-[#2bd598] focus:outline-none"
             >
               {scenarios.map((sc) => (
                 <option key={sc.scenario_id} value={sc.scenario_id}>
@@ -369,7 +370,7 @@ export const SimulationDemoModal: React.FC<SimulationDemoModalProps> = ({
             <button
               onClick={() => void handleStartScenario(activeRun?.scenario_id || selectedScenarioId)}
               disabled={loading}
-              className="rounded-lg border border-[#DDD6C8] bg-[#FFFDF8] hover:bg-[#F5F0E6] px-2.5 py-1.5 text-xs font-bold text-[#66706B] hover:text-[#173D35] flex items-center gap-1 cursor-pointer"
+              className="rounded-lg border border-[#133e2d] bg-[#062218] hover:bg-[#0b3324] px-2.5 py-1.5 text-xs font-bold text-[#8db29f] hover:text-[#2bd598] flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>{bn ? 'রিসেট' : 'Reset'}</span>
@@ -383,8 +384,8 @@ export const SimulationDemoModal: React.FC<SimulationDemoModalProps> = ({
               disabled={loading || !activeRun}
               className={`rounded-xl px-4 py-2 text-xs font-extrabold flex items-center gap-2 shadow-xs transition cursor-pointer ${
                 autoPlaying
-                  ? 'bg-[#B85042] hover:bg-[#9E3E33] text-white animate-pulse'
-                  : 'bg-[#173D35] hover:bg-[#1E4D43] text-white'
+                  ? 'bg-red-600 hover:bg-red-500 text-white animate-pulse'
+                  : 'bg-[#0b4b34] hover:bg-[#106647] border border-[#2bd598]/40 text-[#eafff3]'
               }`}
               title={bn ? 'ভিডিও রেকর্ডিংয়ের জন্য প্রতি ধাপে স্বয়ংক্রিয়ভাবে চলবে' : 'Automatically advances steps for video recording'}
             >
@@ -395,7 +396,7 @@ export const SimulationDemoModal: React.FC<SimulationDemoModalProps> = ({
                 </>
               ) : (
                 <>
-                  <Play className="h-4 w-4 fill-white" />
+                  <Play className="h-4 w-4 fill-[#2bd598] text-[#2bd598]" />
                   <span>{state === 'RESOLVED' ? (bn ? 'আবার অটো-প্লে চালান' : 'Replay Auto-Play') : (bn ? 'অটো-প্লে ভিডিও মোড' : 'Auto-Play Video Mode')}</span>
                 </>
               )}
@@ -404,7 +405,7 @@ export const SimulationDemoModal: React.FC<SimulationDemoModalProps> = ({
             <button
               onClick={handleNextStep}
               disabled={loading || !activeRun || state === 'RESOLVED'}
-              className="rounded-xl bg-[#5D7A4E] hover:bg-[#4D6640] disabled:opacity-50 px-4 py-2 text-xs font-extrabold text-white flex items-center gap-1.5 shadow-xs cursor-pointer"
+              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-2 text-xs font-extrabold text-white flex items-center gap-1.5 shadow-xs cursor-pointer"
             >
               <FastForward className="h-4 w-4" />
               <span>{bn ? 'পরবর্তী ধাপ চালান' : 'Run Next Step'}</span>
@@ -413,7 +414,7 @@ export const SimulationDemoModal: React.FC<SimulationDemoModalProps> = ({
         </div>
 
         {/* 3. The End-to-End Pipeline Progress Bar */}
-        <div className="border-b border-[#DDD6C8] bg-[#FFFDF8] px-4 py-2 sm:px-6 overflow-x-auto">
+        <div className="border-b border-[#133e2d] bg-[#062218] px-4 py-2 sm:px-6 overflow-x-auto">
           <div className="flex items-center justify-between min-w-[760px] gap-2">
             {[
               { num: 1, label: bn ? 'নাগরিক রিপোর্ট' : 'Civic Report', icon: Send },
@@ -433,17 +434,17 @@ export const SimulationDemoModal: React.FC<SimulationDemoModalProps> = ({
                   <div
                     className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
                       isCurrent
-                        ? 'bg-[#173D35] text-white border-[#173D35] shadow-xs animate-pulse'
+                        ? 'bg-[#0b4b34] text-[#eafff3] border-[#2bd598]/60 shadow-xs animate-pulse'
                         : isPast
-                        ? 'bg-[#5D7A4E]/15 text-[#5D7A4E] border-[#5D7A4E]/40'
-                        : 'bg-[#F5F0E6] border-[#DDD6C8] text-[#66706B]'
+                        ? 'bg-emerald-500/15 text-[#34d399] border-emerald-400/40'
+                        : 'bg-[#041911] border-[#133e2d] text-[#8db29f]'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
                     <span>{step.label}</span>
-                    {isPast && <CheckCircle2 className="h-3 w-3 text-[#5D7A4E]" />}
+                    {isPast && <CheckCircle2 className="h-3 w-3 text-[#34d399]" />}
                   </div>
-                  {step.num < 8 && <ArrowRight className="h-3 w-3 text-[#DDD6C8] shrink-0" />}
+                  {step.num < 8 && <ArrowRight className="h-3 w-3 text-[#1d543e] shrink-0" />}
                 </div>
               );
             })}
@@ -451,7 +452,7 @@ export const SimulationDemoModal: React.FC<SimulationDemoModalProps> = ({
         </div>
 
         {/* 4. Live Stage Workspace (Changes dynamically to prove each workflow step) */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-[#F5F0E6]">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-[#02140d]">
 
           {/* STAGE 1: CIVIC REPORTING */}
           {currentStage === 1 && (
@@ -601,15 +602,12 @@ export const SimulationDemoModal: React.FC<SimulationDemoModalProps> = ({
                   <Sparkles className="h-4 w-4 text-cyan-400" />
                   {bn ? 'লাইভ সিসিটিভি ফ্রেম প্রিভিউ' : 'Live CCTV Frame Preview'}
                 </h3>
-                <div className="relative rounded-lg overflow-hidden border border-slate-800 bg-slate-900 flex items-center justify-center min-h-[160px]">
-                  <img
+                <div className="relative rounded-lg overflow-hidden border border-[#164a37] bg-[#041911] h-48 flex items-center justify-center">
+                  <AuthenticatedImage
                     src="/api/v1/cameras/frames/FRM_LOC_014_04/image"
                     alt="Farmgate CCTV Frame"
-                    className="w-full h-auto max-h-52 object-cover"
-                    onError={(e: any) => {
-                      e.target.onerror = null;
-                      e.target.src = '/cctv_demo_showcase.md';
-                    }}
+                    eager
+                    className="w-full h-full object-cover"
                   />
                   <div className="absolute top-2 left-2 bg-slate-950/80 px-2 py-0.5 rounded font-mono text-[10px] text-emerald-400 border border-emerald-500/40">
                     ● REC • CAM_LOC_014 25FPS

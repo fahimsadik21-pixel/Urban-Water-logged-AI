@@ -46,20 +46,20 @@ interface Props {
 }
 
 const severityTone: Record<string, string> = {
-  Severe: 'bg-[#B85042]/15 text-[#B85042] border-[#B85042]/30',
-  Waterlogged: 'bg-[#C96B35]/15 text-[#C96B35] border-[#C96B35]/30',
-  Watch: 'bg-[#B68A35]/15 text-[#8c6722] border-[#B68A35]/30',
-  Normal: 'bg-[#5D7A4E]/15 text-[#5D7A4E] border-[#5D7A4E]/30',
+  Severe: 'bg-red-500/15 text-[#f87171] border-red-400/35',
+  Waterlogged: 'bg-orange-500/15 text-[#fb923c] border-orange-400/35',
+  Watch: 'bg-amber-500/15 text-[#facc15] border-amber-400/35',
+  Normal: 'bg-emerald-500/15 text-[#34d399] border-emerald-400/35',
 };
 
 function GaugeCard({ label, value, tone }: { label: string; value: number; tone: string }) {
   const percent = Math.round(Math.max(0, Math.min(1, value)) * 100);
   return (
-    <div className="rounded-xl border border-[#DDD6C8] bg-[#FFFDF8] p-3 shadow-xs">
-      <p className="text-xs font-semibold text-[#66706B]">{label}</p>
+    <div className="rounded-xl border border-[#133e2d] bg-[#041911] p-3 shadow-xs">
+      <p className="text-xs font-semibold text-[#8db29f]">{label}</p>
       <p className={`mt-1 text-2xl font-extrabold tabular-nums ${tone}`}>{percent}%</p>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#DDD6C8]">
-        <div className="h-full rounded-full bg-[#173D35]" style={{ width: `${percent}%` }} />
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#0a2b1e]">
+        <div className="h-full rounded-full bg-[#2bd598]" style={{ width: `${percent}%` }} />
       </div>
     </div>
   );
@@ -109,7 +109,7 @@ export function IncidentIntelligenceView({ incidents, hotspots, selectedLocation
   };
 
   if (!hotspots.length) {
-    return <section className="mx-auto flex min-h-[420px] max-w-4xl flex-col items-center justify-center gap-3 px-6 text-center"><Database className="h-10 w-10 text-slate-400" /><h1 className="text-lg font-extrabold">{bn ? 'ঘটনার তথ্য লোড হচ্ছে' : 'Loading incident data'}</h1><p className="max-w-md text-sm text-slate-600">{bn ? 'মানচিত্রের তথ্য পাওয়া গেলে এখান থেকে এলাকা নির্বাচন করে বিস্তারিত দেখা যাবে।' : 'Once map data is available, choose an area here to review its details.'}</p></section>;
+    return <section className="mx-auto flex min-h-[420px] max-w-4xl flex-col items-center justify-center gap-3 px-6 text-center text-[#eafff3]"><Database className="h-10 w-10 text-[#2bd598]" /><h1 className="text-lg font-extrabold">{bn ? 'ঘটনার তথ্য লোড হচ্ছে' : 'Loading incident data'}</h1><p className="max-w-md text-sm text-[#8db29f]">{bn ? 'মানচিত্রের তথ্য পাওয়া গেলে এখান থেকে এলাকা নির্বাচন করে বিস্তারিত দেখা যাবে।' : 'Once map data is available, choose an area here to review its details.'}</p></section>;
   }
 
   const severity = detail?.max_severity ?? hotspot?.properties.current_severity ?? 'Normal';
@@ -181,106 +181,106 @@ export function IncidentIntelligenceView({ incidents, hotspots, selectedLocation
     : fallbackAttributions;
 
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 bg-[#F5F0E6] text-[#263238] animate-fade-in">
-      <div className="flex flex-col gap-4 rounded-2xl border border-[#DDD6C8] bg-[#FFFDF8] p-5 shadow-sm lg:flex-row lg:items-end lg:justify-between">
+    <section className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 bg-[#02140d] text-[#eafff3] animate-fade-in">
+      <div className="flex flex-col gap-4 rounded-2xl border border-[#133e2d] bg-[#062218] p-5 shadow-sm lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#173D35]">{bn ? 'ব্যাখ্যাযোগ্য এআই · ঘটনা যাচাই' : 'Explainable AI · incident review'}</p>
-          <h1 className="mt-1 text-2xl font-extrabold text-[#263238]">{bn ? 'ঘটনার তথ্য ও সিদ্ধান্তের কারণ' : 'Incident details and decision reasons'}</h1>
-          <p className="mt-1 text-sm text-[#66706B]">{bn ? 'সিস্টেমের তথ্য যাচাই করুন; পাম্প পরিচালনার জন্য নিরাপত্তা গেট ও অনুমোদন আলাদা।' : 'Review the evidence; pump operation remains behind safety gates and authorization.'}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2bd598]">{bn ? 'ব্যাখ্যাযোগ্য এআই · ঘটনা যাচাই' : 'Explainable AI · incident review'}</p>
+          <h1 className="mt-1 text-2xl font-extrabold text-[#eafff3]">{bn ? 'ঘটনার তথ্য ও সিদ্ধান্তের কারণ' : 'Incident details and decision reasons'}</h1>
+          <p className="mt-1 text-sm text-[#8db29f]">{bn ? 'সিস্টেমের তথ্য যাচাই করুন; পাম্প পরিচালনার জন্য নিরাপত্তা গেট ও অনুমোদন আলাদা।' : 'Review the evidence; pump operation remains behind safety gates and authorization.'}</p>
         </div>
-        <label className="block min-w-[240px] text-sm font-bold text-[#263238]">
-          <span className="mb-1.5 flex items-center gap-1.5"><MapPin className="h-4 w-4 text-[#173D35]" />{bn ? 'এলাকা নির্বাচন করুন' : 'Choose location'}</span>
-          <select value={locationId} onChange={(event) => selectLocation(event.target.value)} className="w-full rounded-lg border border-[#DDD6C8] bg-white px-3 py-2.5 font-semibold text-[#263238] focus:border-[#173D35] focus:outline-none">
+        <label className="block min-w-[240px] text-sm font-bold text-[#eafff3]">
+          <span className="mb-1.5 flex items-center gap-1.5"><MapPin className="h-4 w-4 text-[#2bd598]" />{bn ? 'এলাকা নির্বাচন করুন' : 'Choose location'}</span>
+          <select value={locationId} onChange={(event) => selectLocation(event.target.value)} className="w-full rounded-lg border border-[#133e2d] bg-[#041911] px-3 py-2.5 font-semibold text-[#eafff3] focus:border-[#2bd598] focus:outline-none">
             {hotspots.map((item) => <option key={item.properties.location_id} value={item.properties.location_id}>{bn ? (item.properties.zone_name_bn || item.properties.zone_name) : item.properties.zone_name} · {item.properties.current_severity}</option>)}
           </select>
         </label>
       </div>
 
-      {error && <div className="flex items-center gap-2 rounded-lg border border-[#B68A35]/30 bg-[#B68A35]/10 px-4 py-3 text-sm text-[#8c6722]"><AlertTriangle className="h-4 w-4" />{error}</div>}
+      {error && <div className="flex items-center gap-2 rounded-lg border border-amber-400/35 bg-amber-500/15 px-4 py-3 text-sm text-[#facc15]"><AlertTriangle className="h-4 w-4" />{error}</div>}
 
       <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-        <article className="rounded-2xl border border-[#DDD6C8] bg-[#FFFDF8] p-5 shadow-sm gov-card-hover">
+        <article className="rounded-2xl border border-[#133e2d] bg-[#062218] p-5 shadow-sm gov-card-hover">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-xl font-extrabold text-[#263238]">{zone}</h2>
-              <p className="mt-1 text-xs text-[#66706B]">{incident ? `${bn ? 'ঘটনা' : 'Incident'}: ${incident.incident_id}` : (bn ? 'এখনো কোনো সক্রিয় ঘটনা পাওয়া যায়নি' : 'No active incident is currently linked')}</p>
+              <h2 className="text-xl font-extrabold text-[#eafff3]">{zone}</h2>
+              <p className="mt-1 text-xs text-[#8db29f]">{incident ? `${bn ? 'ঘটনা' : 'Incident'}: ${incident.incident_id}` : (bn ? 'এখনো কোনো সক্রিয় ঘটনা পাওয়া যায়নি' : 'No active incident is currently linked')}</p>
             </div>
             <span className={`rounded-full border px-3 py-1.5 text-xs font-extrabold ${severityTone[severity] ?? severityTone.Normal}`}>{severity}</span>
           </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl bg-[#F5F0E6] p-3 border border-[#DDD6C8]/60">
-              <p className="text-xs font-semibold text-[#66706B]">{bn ? 'পানির গভীরতা' : 'Water depth'}</p>
-              <p className="mt-1 text-xl font-extrabold text-[#173D35]">{depthValue.toFixed(1)} cm</p>
+            <div className="rounded-xl bg-[#041911] p-3 border border-[#133e2d]">
+              <p className="text-xs font-semibold text-[#8db29f]">{bn ? 'পানির গভীরতা' : 'Water depth'}</p>
+              <p className="mt-1 text-xl font-extrabold text-[#2bd598]">{depthValue.toFixed(1)} cm</p>
             </div>
-            <div className="rounded-xl bg-[#F5F0E6] p-3 border border-[#DDD6C8]/60">
-              <p className="text-xs font-semibold text-[#66706B]">{bn ? 'রাস্তার অবস্থা' : 'Road status'}</p>
-              <p className="mt-1 text-sm font-extrabold text-[#263238]">{effectiveRoadStatus}</p>
+            <div className="rounded-xl bg-[#041911] p-3 border border-[#133e2d]">
+              <p className="text-xs font-semibold text-[#8db29f]">{bn ? 'রাস্তার অবস্থা' : 'Road status'}</p>
+              <p className="mt-1 text-sm font-extrabold text-[#eafff3]">{effectiveRoadStatus}</p>
             </div>
-            <div className="rounded-xl bg-[#F5F0E6] p-3 border border-[#DDD6C8]/60">
-              <p className="text-xs font-semibold text-[#66706B]">{bn ? 'ঘটনার অবস্থা' : 'Incident state'}</p>
-              <p className="mt-1 text-sm font-extrabold text-[#263238]">{effectiveLifecycleState}</p>
+            <div className="rounded-xl bg-[#041911] p-3 border border-[#133e2d]">
+              <p className="text-xs font-semibold text-[#8db29f]">{bn ? 'ঘটনার অবস্থা' : 'Incident state'}</p>
+              <p className="mt-1 text-sm font-extrabold text-[#eafff3]">{effectiveLifecycleState}</p>
             </div>
           </div>
-          <div className="mt-5 rounded-xl border border-[#DDD6C8] bg-[#F5F0E6] p-4">
-            <div className="flex items-center gap-2 text-sm font-extrabold text-[#173D35]"><ShieldCheck className="h-4 w-4" />{bn ? 'এআই ব্যাখ্যা' : 'AI explanation'}</div>
-            <p className="mt-2 text-sm leading-6 text-[#263238]">{effectiveExplanation}</p>
+          <div className="mt-5 rounded-xl border border-[#133e2d] bg-[#041911] p-4">
+            <div className="flex items-center gap-2 text-sm font-extrabold text-[#2bd598]"><ShieldCheck className="h-4 w-4" />{bn ? 'এআই ব্যাখ্যা' : 'AI explanation'}</div>
+            <p className="mt-2 text-sm leading-6 text-[#cbe4d6]">{effectiveExplanation}</p>
           </div>
         </article>
 
-        <article className="rounded-2xl border border-[#DDD6C8] bg-[#FFFDF8] p-5 shadow-sm gov-card-hover">
-          <h2 className="flex items-center gap-2 text-base font-extrabold text-[#263238]"><Gauge className="h-5 w-5 text-[#173D35]" />{bn ? 'বিশ্বাসযোগ্যতা ও তথ্যের মান' : 'Confidence and data quality'}</h2>
-          <p className="mt-1 text-xs leading-5 text-[#66706B]">{bn ? 'এগুলো model accuracy নয়—বর্তমান prediction, evidence এবং data freshness-এর পৃথক সূচক।' : 'These are not model accuracy: separate indicators for this prediction, corroborating evidence and data freshness.'}</p>
+        <article className="rounded-2xl border border-[#133e2d] bg-[#062218] p-5 shadow-sm gov-card-hover">
+          <h2 className="flex items-center gap-2 text-base font-extrabold text-[#eafff3]"><Gauge className="h-5 w-5 text-[#2bd598]" />{bn ? 'বিশ্বাসযোগ্যতা ও তথ্যের মান' : 'Confidence and data quality'}</h2>
+          <p className="mt-1 text-xs leading-5 text-[#8db29f]">{bn ? 'এগুলো model accuracy নয়—বর্তমান prediction, evidence এবং data freshness-এর পৃথক সূচক।' : 'These are not model accuracy: separate indicators for this prediction, corroborating evidence and data freshness.'}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-            {loading ? <p className="text-sm text-[#66706B]">{bn ? 'হিসাব করা হচ্ছে…' : 'Calculating…'}</p> : <><GaugeCard label={bn ? 'মডেল বিশ্বাসযোগ্যতা' : 'Model confidence'} value={effectiveModelConfidence} tone="text-[#173D35]" /><GaugeCard label={bn ? 'প্রমাণের মিল' : 'Evidence corroboration'} value={effectiveEvidenceConfidence} tone="text-[#5D7A4E]" /><GaugeCard label={bn ? 'তথ্যের মান' : 'Data quality'} value={effectiveDataQuality} tone="text-[#8c6722]" /></>}
+            {loading ? <p className="text-sm text-[#8db29f]">{bn ? 'হিসাব করা হচ্ছে…' : 'Calculating…'}</p> : <><GaugeCard label={bn ? 'মডেল বিশ্বাসযোগ্যতা' : 'Model confidence'} value={effectiveModelConfidence} tone="text-[#2bd598]" /><GaugeCard label={bn ? 'প্রমাণের মিল' : 'Evidence corroboration'} value={effectiveEvidenceConfidence} tone="text-[#34d399]" /><GaugeCard label={bn ? 'তথ্যের মান' : 'Data quality'} value={effectiveDataQuality} tone="text-[#facc15]" /></>}
           </div>
         </article>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <article className="rounded-2xl border border-[#DDD6C8] bg-[#FFFDF8] p-5 shadow-sm gov-card-hover">
-          <h2 className="flex items-center gap-2 font-extrabold text-[#263238]"><Radio className="h-5 w-5 text-[#173D35]" />{bn ? 'প্রমাণের উৎস' : 'Evidence sources'}</h2>
+        <article className="rounded-2xl border border-[#133e2d] bg-[#062218] p-5 shadow-sm gov-card-hover">
+          <h2 className="flex items-center gap-2 font-extrabold text-[#eafff3]"><Radio className="h-5 w-5 text-[#2bd598]" />{bn ? 'প্রমাণের উৎস' : 'Evidence sources'}</h2>
           <div className="mt-4 space-y-2">
             {displayedEvidence.map((item) => (
-              <div key={item.evidence_id} className="flex items-center justify-between gap-3 rounded-lg border border-[#DDD6C8] bg-white p-3">
+              <div key={item.evidence_id} className="flex items-center justify-between gap-3 rounded-lg border border-[#133e2d] bg-[#041911] p-3">
                 <div className="flex min-w-0 items-center gap-2">
-                  <CheckCircle2 className={`h-4 w-4 shrink-0 ${item.supports_incident ? 'text-[#5D7A4E]' : 'text-[#66706B]'}`} />
+                  <CheckCircle2 className={`h-4 w-4 shrink-0 ${item.supports_incident ? 'text-[#34d399]' : 'text-[#8db29f]'}`} />
                   <div>
-                    <p className="truncate text-sm font-bold text-[#263238]">{item.evidence_type}</p>
-                    <p className="text-xs text-[#66706B]">{item.source_id} · {Math.round(item.freshness_seconds)}s {bn ? 'আগে' : 'ago'}</p>
+                    <p className="truncate text-sm font-bold text-[#eafff3]">{item.evidence_type}</p>
+                    <p className="text-xs text-[#8db29f]">{item.source_id} · {Math.round(item.freshness_seconds)}s {bn ? 'আগে' : 'ago'}</p>
                   </div>
                 </div>
-                <span className="text-xs font-extrabold text-[#173D35]">{Math.round(item.confidence * 100)}%</span>
+                <span className="text-xs font-extrabold text-[#2bd598]">{Math.round(item.confidence * 100)}%</span>
               </div>
             ))}
           </div>
         </article>
 
-        <article className="rounded-2xl border border-[#DDD6C8] bg-[#FFFDF8] p-5 shadow-sm gov-card-hover">
-          <h2 className="flex items-center gap-2 font-extrabold text-[#263238]"><Activity className="h-5 w-5 text-[#173D35]" />{bn ? 'এআই সিদ্ধান্তের প্রধান কারণ' : 'Main AI decision drivers'}</h2>
+        <article className="rounded-2xl border border-[#133e2d] bg-[#062218] p-5 shadow-sm gov-card-hover">
+          <h2 className="flex items-center gap-2 font-extrabold text-[#eafff3]"><Activity className="h-5 w-5 text-[#2bd598]" />{bn ? 'এআই সিদ্ধান্তের প্রধান কারণ' : 'Main AI decision drivers'}</h2>
           <div className="mt-4 space-y-3">
             {displayedAttributions.map((item) => (
               <div key={`${item.label_en}-${item.value}`}>
                 <div className="flex justify-between gap-3 text-sm">
-                  <span className="font-semibold text-[#263238]">{bn ? item.label_bn : item.label_en}</span>
-                  <span className="font-extrabold text-[#173D35]">{item.weight_percent}%</span>
+                  <span className="font-semibold text-[#eafff3]">{bn ? item.label_bn : item.label_en}</span>
+                  <span className="font-extrabold text-[#2bd598]">{item.weight_percent}%</span>
                 </div>
-                <p className="text-xs text-[#66706B]">{item.value} · {item.impact}</p>
-                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#DDD6C8]">
-                  <div className="h-full rounded-full bg-[#173D35]" style={{ width: `${Math.min(item.weight_percent, 100)}%` }} />
+                <p className="text-xs text-[#8db29f]">{item.value} · {item.impact}</p>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#041911]">
+                  <div className="h-full rounded-full bg-[#2bd598]" style={{ width: `${Math.min(item.weight_percent, 100)}%` }} />
                 </div>
               </div>
             ))}
-            <div className="mt-4 rounded-lg border border-[#DDD6C8] bg-[#F5F0E6] p-3 text-xs text-[#66706B]">
-              <Camera className="mr-1 inline h-3.5 w-3.5 text-[#173D35]" />{bn ? 'ক্যামেরার কাঁচা ভিডিও public page-এ দেখানো হয় না। শুধুমাত্র edge inference ও অনুমোদিত অপারেটর workflow ব্যবহার করা হয়।' : 'Raw camera video is not shown on public pages. Only edge inference and authorized operator workflows are used.'}
+            <div className="mt-4 rounded-lg border border-[#133e2d] bg-[#041911] p-3 text-xs text-[#8db29f]">
+              <Camera className="mr-1 inline h-3.5 w-3.5 text-[#2bd598]" />{bn ? 'ক্যামেরার কাঁচা ভিডিও public page-এ দেখানো হয় না। শুধুমাত্র edge inference ও অনুমোদিত অপারেটর workflow ব্যবহার করা হয়।' : 'Raw camera video is not shown on public pages. Only edge inference and authorized operator workflows are used.'}
             </div>
           </div>
         </article>
       </div>
 
-      <div className="flex items-center gap-2 rounded-xl border border-[#DDD6C8] bg-[#FFFDF8] px-4 py-3 text-sm text-[#66706B]">
-        <Route className="h-4 w-4 text-[#173D35]" />
+      <div className="flex items-center gap-2 rounded-xl border border-[#133e2d] bg-[#062218] px-4 py-3 text-sm text-[#8db29f]">
+        <Route className="h-4 w-4 text-[#2bd598]" />
         <span>{bn ? 'পাম্প চালুর বা বন্ধের সিদ্ধান্ত Pump & Safety পেইজের নিরাপত্তা গেট, স্থানীয় controller ও অনুমোদিত অপারেটরের মাধ্যমে হবে।' : 'Any pump start or stop decision goes through the Pump & Safety page, local safety controller and an authorized operator.'}</span>
-        <ChevronRight className="ml-auto h-4 w-4 text-[#66706B]" />
+        <ChevronRight className="ml-auto h-4 w-4 text-[#8db29f]" />
       </div>
     </section>
   );

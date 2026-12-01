@@ -87,25 +87,25 @@ export const PublicRoadStatus: React.FC = () => {
   const getPassabilityBadge = (passability: string) => {
     const p = passability.toLowerCase();
     if (p.includes('impassable') || p.includes('closed')) {
-      return 'bg-[#B85042]/15 text-[#B85042] border-[#B85042]/40';
+      return 'bg-red-500/15 text-[#f87171] border-red-400/40';
     } else if (p.includes('slow') || p.includes('restricted') || p.includes('caution')) {
-      return 'bg-[#B68A35]/15 text-[#B68A35] border-[#B68A35]/40';
+      return 'bg-amber-500/15 text-[#facc15] border-amber-400/40';
     }
-    return 'bg-[#5D7A4E]/15 text-[#5D7A4E] border-[#5D7A4E]/40';
+    return 'bg-emerald-500/15 text-[#34d399] border-emerald-400/40';
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#F5F0E6] text-[#263238] overflow-y-auto p-4 space-y-4 font-sans animate-fade-in">
+    <div className="flex flex-col h-full bg-[#02140d] text-[#eafff3] overflow-y-auto p-4 space-y-4 font-sans animate-fade-in">
       {/* Header Bar */}
-      <div className="border-b border-[#DDD6C8] pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="border-b border-[#133e2d] pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center space-x-2">
-            <Compass className="w-5 h-5 text-[#173D35]" />
-            <h2 className="text-base font-bold text-[#173D35]">
+            <Compass className="w-5 h-5 text-[#2bd598]" />
+            <h2 className="text-base font-bold text-[#eafff3]">
               {bn ? 'ঢাকা পাবলিক সড়ক চলাচল ও ট্রাভেল নির্দেশিকা' : 'Dhaka Public Road Passability & Travel Advisory'}
             </h2>
           </div>
-          <p className="text-xs text-[#66706B] mt-1">
+          <p className="text-xs text-[#8db29f] mt-1">
             {bn
               ? 'নাগরিকদের রিয়েল-টাইম ট্রাফিক ও জলাবদ্ধতা নির্দেশিকা, পানির গভীরতা এবং নিরাপদ বিকল্প রুট।'
               : 'Real-time citizen traffic advisories, floodwater passability levels, and estimated clearance intervals.'}
@@ -114,19 +114,19 @@ export const PublicRoadStatus: React.FC = () => {
 
         <button
           onClick={fetchStatus}
-          className="self-start sm:self-auto flex items-center gap-1.5 px-3 py-1.5 bg-[#FFFDF8] hover:bg-[#F5F0E6] border border-[#DDD6C8] rounded-lg text-xs font-semibold text-[#173D35] transition-colors shadow-xs cursor-pointer"
+          className="self-start sm:self-auto flex items-center gap-1.5 px-3 py-1.5 bg-[#062218] hover:bg-[#0b3324] border border-[#133e2d] rounded-lg text-xs font-semibold text-[#2bd598] transition-colors shadow-xs cursor-pointer"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#173D35]' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#2bd598]' : ''}`} />
           <span>{bn ? 'স্ট্যাটাস রিফ্রেশ' : 'Refresh Status'}</span>
         </button>
       </div>
 
       {/* Privacy & Safety Sanitization Notice */}
-      <div className="bg-[#FFFDF8] border border-[#DDD6C8] p-3 rounded-xl flex items-center justify-between text-xs text-[#66706B] shadow-xs">
+      <div className="bg-[#062218] border border-[#133e2d] p-3 rounded-xl flex items-center justify-between text-xs text-[#8db29f] shadow-xs">
         <div className="flex items-center space-x-2">
-          <CheckCircle2 className="w-4 h-4 text-[#5D7A4E] shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-[#34d399] shrink-0" />
           <span>
-            <strong className="text-[#263238]">
+            <strong className="text-[#eafff3]">
               {bn ? 'নাগরিক তথ্য সুরক্ষা নিশ্চিতকরণ' : 'Public Sanitization Guaranteed'}
             </strong>
             : {bn
@@ -134,21 +134,21 @@ export const PublicRoadStatus: React.FC = () => {
               : 'Private CCTV feeds, raw facial/plate telemetry, and municipal dewatering pump controls are strictly isolated from this public portal.'}
           </span>
         </div>
-        <span className="text-[10px] text-[#B68A35] font-semibold shrink-0 ml-3">
+        <span className="text-[10px] text-[#facc15] font-semibold shrink-0 ml-3">
           Simulation Benchmark
         </span>
       </div>
 
       {/* Search & Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-2 bg-[#FFFDF8] p-2.5 rounded-xl border border-[#DDD6C8] shadow-xs">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-2 bg-[#062218] p-2.5 rounded-xl border border-[#133e2d] shadow-xs">
         <div className="relative w-full sm:w-80">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#66706B]" />
+          <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#8db29f]" />
           <input
             type="text"
             placeholder={bn ? 'সড়কের নাম বা ঢাকা জোন খুঁজুন...' : 'Search road name or Dhaka zone...'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-[#F5F0E6] border border-[#DDD6C8] rounded-lg pl-8 pr-3 py-1 text-xs text-[#263238] placeholder-[#66706B] focus:outline-none focus:border-[#173D35]"
+            className="w-full bg-[#041911] border border-[#133e2d] rounded-lg pl-8 pr-3 py-1.5 text-xs text-[#eafff3] placeholder-[#6b8e7b] focus:outline-none focus:border-[#2bd598]"
           />
         </div>
 
@@ -156,7 +156,7 @@ export const PublicRoadStatus: React.FC = () => {
           <button
             onClick={() => setStatusFilter('ALL')}
             className={`px-2.5 py-1 rounded font-medium transition-colors cursor-pointer ${
-              statusFilter === 'ALL' ? 'bg-[#173D35] text-white shadow-xs' : 'bg-[#F5F0E6] text-[#66706B] hover:text-[#263238]'
+              statusFilter === 'ALL' ? 'bg-[#0b4b34] text-[#eafff3] border border-[#2bd598]/40 shadow-xs' : 'bg-[#041911] text-[#8db29f] hover:text-[#eafff3] border border-[#133e2d]'
             }`}
           >
             {bn ? `সকল সড়ক (${formatNumber(advisories.length)})` : `All Roads (${advisories.length})`}
@@ -164,7 +164,7 @@ export const PublicRoadStatus: React.FC = () => {
           <button
             onClick={() => setStatusFilter('Closed')}
             className={`px-2.5 py-1 rounded font-medium transition-colors cursor-pointer ${
-              statusFilter === 'Closed' ? 'bg-[#B85042] text-white shadow-xs' : 'bg-[#F5F0E6] text-[#B85042] hover:text-[#B85042]'
+              statusFilter === 'Closed' ? 'bg-red-600/80 text-white border border-red-400/50 shadow-xs' : 'bg-[#041911] text-[#f87171] hover:bg-red-500/10 border border-[#133e2d]'
             }`}
           >
             {bn ? 'চলাচল বন্ধ' : 'Impassable / Closed'}
@@ -172,7 +172,7 @@ export const PublicRoadStatus: React.FC = () => {
           <button
             onClick={() => setStatusFilter('Restricted')}
             className={`px-2.5 py-1 rounded font-medium transition-colors cursor-pointer ${
-              statusFilter === 'Restricted' ? 'bg-[#B68A35] text-white shadow-xs' : 'bg-[#F5F0E6] text-[#B68A35] hover:text-[#B68A35]'
+              statusFilter === 'Restricted' ? 'bg-amber-600/80 text-white border border-amber-400/50 shadow-xs' : 'bg-[#041911] text-[#facc15] hover:bg-amber-500/10 border border-[#133e2d]'
             }`}
           >
             {bn ? 'সীমিত / সতর্কতা' : 'Caution / Slow'}
@@ -184,11 +184,11 @@ export const PublicRoadStatus: React.FC = () => {
       {loading && advisories.length === 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 animate-pulse">
           {[1, 2, 3, 4, 5, 6].map((k) => (
-            <div key={k} className="h-44 bg-[#FFFDF8] border border-[#DDD6C8] rounded-xl p-4 space-y-3">
-              <div className="h-4 bg-[#DDD6C8]/40 rounded w-2/3" />
-              <div className="h-3 bg-[#DDD6C8]/30 rounded w-1/3" />
-              <div className="h-14 bg-[#F5F0E6] rounded-lg" />
-              <div className="h-3 bg-[#DDD6C8]/30 rounded w-1/2" />
+            <div key={k} className="h-44 bg-[#062218] border border-[#133e2d] rounded-xl p-4 space-y-3">
+              <div className="h-4 bg-[#133e2d] rounded w-2/3" />
+              <div className="h-3 bg-[#133e2d]/60 rounded w-1/3" />
+              <div className="h-14 bg-[#041911] rounded-lg" />
+              <div className="h-3 bg-[#133e2d]/60 rounded w-1/2" />
             </div>
           ))}
         </div>
@@ -207,14 +207,14 @@ export const PublicRoadStatus: React.FC = () => {
           return (
             <div
               key={idx}
-              className="bg-[#FFFDF8] border border-[#DDD6C8] p-4 rounded-xl flex flex-col justify-between space-y-3 hover:border-[#173D35]/50 transition-all shadow-xs gov-card-hover"
+              className="bg-[#062218] border border-[#133e2d] p-4 rounded-xl flex flex-col justify-between space-y-3 hover:border-[#2bd598]/45 transition-all shadow-sm gov-card-hover"
             >
               <div>
                 {/* Road Name & Passability */}
                 <div className="flex items-start justify-between gap-2 mb-1.5">
                   <div>
-                    <h3 className="font-bold text-sm text-[#263238]">{roadTitle}</h3>
-                    <span className="text-[11px] text-[#66706B] font-mono">{zoneTitle}</span>
+                    <h3 className="font-bold text-sm text-[#eafff3]">{roadTitle}</h3>
+                    <span className="text-[11px] text-[#8db29f] font-mono">{zoneTitle}</span>
                   </div>
 
                   <span
@@ -228,42 +228,42 @@ export const PublicRoadStatus: React.FC = () => {
 
                 {/* Depth & Delay Badges */}
                 <div className="flex items-center gap-2 mt-1 mb-2">
-                  <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded font-bold bg-[#173D35]/10 text-[#173D35] border border-[#173D35]/30">
-                    <Waves className="w-3 h-3 text-[#173D35]" />
+                  <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded font-bold bg-[#2bd598]/15 text-[#2bd598] border border-[#2bd598]/30">
+                    <Waves className="w-3 h-3 text-[#2bd598]" />
                     <span>{bn ? `পানির স্তর: ${formatNumber(depth)} সেমি` : `Depth: ${depth} cm`}</span>
                   </span>
 
                   {delayBadge && (
-                    <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded font-semibold bg-[#B68A35]/15 text-[#B68A35] border border-[#B68A35]/30">
-                      <Clock className="w-3 h-3 text-[#B68A35]" />
+                    <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded font-semibold bg-amber-500/15 text-[#facc15] border border-amber-400/30">
+                      <Clock className="w-3 h-3 text-[#facc15]" />
                       <span>{delayBadge}</span>
                     </span>
                   )}
                 </div>
 
                 {/* Safe Alternative / Advisory Text */}
-                <p className="text-xs text-[#263238] leading-relaxed font-sans bg-[#F5F0E6] p-2.5 rounded-lg border border-[#DDD6C8] mt-1">
+                <p className="text-xs text-[#cbe4d6] leading-relaxed font-sans bg-[#041911] p-2.5 rounded-lg border border-[#133e2d] mt-1">
                   {adviceTxt}
                 </p>
               </div>
 
               {/* Bottom Row: Debris & Clearance ETA */}
-              <div className="space-y-1.5 pt-2 border-t border-[#DDD6C8] text-[11px]">
-                <div className="flex items-center justify-between text-[#66706B]">
+              <div className="space-y-1.5 pt-2 border-t border-[#133e2d] text-[11px]">
+                <div className="flex items-center justify-between text-[#8db29f]">
                   <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-[#173D35] shrink-0" />
+                    <Clock className="w-3.5 h-3.5 text-[#2bd598] shrink-0" />
                     <span className="truncate max-w-[200px]" title={adv.estimated_clearance_notice}>
                       {adv.estimated_clearance_notice || (bn ? 'নিষ্কাশন কার্যক্রম চলমান' : 'Clearance underway')}
                     </span>
                   </span>
-                  <span className="text-[10px] font-semibold text-[#66706B]">
+                  <span className="text-[10px] font-semibold text-[#8db29f]">
                     {adv.severity_level}
                   </span>
                 </div>
 
                 {adv.debris_hazard_present && (
-                  <div className="text-[10px] text-[#B68A35] bg-[#B68A35]/15 border border-[#B68A35]/40 px-2 py-1 rounded-lg flex items-center gap-1.5">
-                    <ShieldAlert className="w-3.5 h-3.5 text-[#B68A35] shrink-0" />
+                  <div className="text-[10px] text-[#facc15] bg-amber-500/15 border border-amber-400/35 px-2 py-1 rounded-lg flex items-center gap-1.5">
+                    <ShieldAlert className="w-3.5 h-3.5 text-[#facc15] shrink-0" />
                     <span>
                       {bn && adv.trash_notice_bn
                         ? adv.trash_notice_bn
@@ -277,7 +277,7 @@ export const PublicRoadStatus: React.FC = () => {
         })}
 
         {!loading && filteredAdvisories.length === 0 && (
-          <div className="col-span-full p-8 text-center text-xs text-[#66706B]">
+          <div className="col-span-full p-8 text-center text-xs text-[#8db29f]">
             {bn ? 'বর্তমান ফিল্টারে কোনো সড়ক পাওয়া যায়নি।' : 'No roads matching current filter.'}
           </div>
         )}

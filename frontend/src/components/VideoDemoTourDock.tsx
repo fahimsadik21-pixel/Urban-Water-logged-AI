@@ -215,10 +215,15 @@ export const VideoDemoTourDock: React.FC<VideoDemoTourDockProps> = ({
 
   // Execute transition to a given stage index
   const goToStage = useCallback(async (targetIdx: number) => {
-    if (!activeRun) return;
     const clamped = Math.max(0, Math.min(targetIdx, VIDEO_TOUR_STAGES.length - 1));
     const targetStage = VIDEO_TOUR_STAGES[clamped];
     setCurrentStageIndex(clamped);
+
+    if (!activeRun) {
+      setCountdown(Math.max(1, Math.round(4 / speedMultiplier)));
+      return;
+    }
+
     setLoading(true);
 
     try {

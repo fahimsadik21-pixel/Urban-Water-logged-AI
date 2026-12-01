@@ -29,6 +29,7 @@ router = APIRouter(
     dependencies=[Depends(require_roles("analyst", "operator", "admin"))],
 )
 _camera_streams_cache: dict[str, Any] = {"data": [], "timestamp": 0.0}
+_frame_vision_cache: dict[tuple[str, float], dict[str, Any]] = {}
 
 BASE_DIR = Path(settings.BASE_DIR)
 IMAGES_ROOT = BASE_DIR / "storage" / "camera_frames" / "synthetic_benchmark" / "images"
@@ -297,9 +298,17 @@ def analyze_frame_inference(
     if not img_path or not img_path.exists():
         raise HTTPException(status_code=404, detail=f"Image for frame '{frame_id}' not found on disk.")
 
-    # 1. Run local YOLO vision model
-    vis_service = VisionModelService.get_instance()
-    vision_output = vis_service.predict_frame(img_path, conf_threshold=req.conf_threshold)
+    # 1. Run local YOLO vision model (with deterministic cache for identical immutable frame + threshold)
+    cache_key = (frame_id, round(req.conf_threshold, 3))
+    if cache_key in _frame_vision_cache:
+        vision_output = dict(_frame_vision_cache[cache_key])
+    else:
+        vis_service = VisionModelService.get_instance()
+        vision_output = vis_service.predict_frame(img_path, conf_threshold=req.conf_threshold)
+        if vision_output.get("model_loaded"):
+            if len(_frame_vision_cache) >= 500:
+                _frame_vision_cache.clear()
+            _frame_vision_cache[cache_key] = dict(vision_output)
 
     # 2. Determine sensor depth
     meta = {}

@@ -98,16 +98,16 @@ export const HackathonSimulationCenter: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#F5F0E6] text-[#263238] overflow-y-auto p-4 space-y-5 font-sans animate-fade-in">
+    <div className="flex flex-col h-full bg-[#02140d] text-[#eafff3] overflow-y-auto p-4 space-y-5 font-sans animate-fade-in">
       {/* Header */}
-      <div className="border-b border-[#DDD6C8] pb-3">
+      <div className="border-b border-[#133e2d] pb-3">
         <div className="flex items-center space-x-2">
-          <Zap className="w-5 h-5 text-[#B68A35]" />
-          <h2 className="text-base font-bold text-[#173D35]">
+          <Zap className="w-5 h-5 text-[#facc15]" />
+          <h2 className="text-base font-bold text-[#2bd598]">
             {bn ? 'সিমুলেশন সিনারিও (সিনারিও A থেকে G)' : 'Simulation Scenarios (Scenarios A through G)'}
           </h2>
         </div>
-        <p className="text-xs text-[#66706B] mt-1">
+        <p className="text-xs text-[#8db29f] mt-1">
           {bn
             ? 'ডিটারমিনিস্টিক এজ-কেস বেঞ্চমার্ক সিমুলেশন: সেফটি ইন্টারলক, অ্যানোমালি সাপ্রেশন, হাসপাতাল অগ্রাধিকার এবং রি-প্লে পাওয়ার রিকভারি।'
             : 'Execute deterministic edge-case benchmarks to demonstrate safety interlocks, anomaly suppression, hospital prioritization, thermal fault trip, and anti-replay power recovery.'}
@@ -118,7 +118,7 @@ export const HackathonSimulationCenter: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Scenario Buttons Column */}
         <div className="lg:col-span-5 space-y-2">
-          <span className="text-xs font-bold text-[#173D35] uppercase tracking-wider block mb-1">
+          <span className="text-xs font-bold text-[#2bd598] uppercase tracking-wider block mb-1">
             {bn ? 'ডিটারমিনিস্টিক টেস্ট সিনারিও:' : 'Deterministic Test Scenarios:'}
           </span>
 
@@ -130,8 +130,8 @@ export const HackathonSimulationCenter: React.FC = () => {
                 onClick={() => !running && runScenario(sc.letter)}
                 className={`p-3 rounded-xl border cursor-pointer transition-all ${
                   isSelected
-                    ? 'bg-[#173D35]/10 border-[#173D35] shadow-xs ring-1 ring-[#173D35]'
-                    : 'bg-[#FFFDF8] border-[#DDD6C8] hover:bg-[#F5F0E6]/70 hover:border-[#173D35]/40'
+                    ? 'bg-[#0b4b34]/45 border-[#2bd598] shadow-xs ring-1 ring-[#2bd598]/60'
+                    : 'bg-[#062218] border-[#133e2d] hover:bg-[#0a3022] hover:border-[#2bd598]/40'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
@@ -139,13 +139,13 @@ export const HackathonSimulationCenter: React.FC = () => {
                     <span
                       className={`w-6 h-6 rounded-lg font-black text-xs flex items-center justify-center ${
                         isSelected
-                          ? 'bg-[#173D35] text-white shadow-xs'
-                          : 'bg-[#DDD6C8] text-[#263238]'
+                          ? 'bg-[#0b4b34] text-[#eafff3] border border-[#2bd598]/50 shadow-xs'
+                          : 'bg-[#041911] text-[#8db29f] border border-[#133e2d]'
                       }`}
                     >
                       {sc.letter}
                     </span>
-                    <span className="font-bold text-xs text-[#263238]">{sc.title}</span>
+                    <span className="font-bold text-xs text-[#eafff3]">{sc.title}</span>
                   </div>
 
                   <button
@@ -154,18 +154,18 @@ export const HackathonSimulationCenter: React.FC = () => {
                       e.stopPropagation();
                       if (!running) runScenario(sc.letter);
                     }}
-                    className="text-[11px] px-2 py-0.5 rounded bg-[#173D35] hover:bg-[#1E4D43] text-white font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                    className="text-[11px] px-2 py-0.5 rounded bg-[#0b4b34] hover:bg-[#106647] border border-[#2bd598]/40 text-[#eafff3] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
                   >
-                    <Play className="w-2.5 h-2.5 fill-white" />
+                    <Play className="w-2.5 h-2.5 fill-[#2bd598] text-[#2bd598]" />
                     <span>Run</span>
                   </button>
                 </div>
 
-                <p className="text-[11px] text-[#66706B] leading-tight mb-1">
+                <p className="text-[11px] text-[#8db29f] leading-tight mb-1">
                   {sc.shortDesc}
                 </p>
 
-                <div className="text-[10px] text-[#263238] bg-[#F5F0E6] p-1.5 rounded border border-[#DDD6C8] font-mono">
+                <div className="text-[10px] text-[#cbe4d6] bg-[#041911] p-1.5 rounded border border-[#133e2d] font-mono">
                   &bull; {sc.expectedOutcome}
                 </div>
               </div>
@@ -174,17 +174,17 @@ export const HackathonSimulationCenter: React.FC = () => {
         </div>
 
         {/* Results & Inspection Column */}
-        <div className="lg:col-span-7 bg-[#FFFDF8] border border-[#DDD6C8] p-5 rounded-2xl shadow-xs flex flex-col justify-between">
+        <div className="lg:col-span-7 bg-[#062218] border border-[#133e2d] p-5 rounded-2xl shadow-xs flex flex-col justify-between">
           <div className="space-y-4">
-            <div className="flex items-center justify-between border-b border-[#DDD6C8] pb-3">
+            <div className="flex items-center justify-between border-b border-[#133e2d] pb-3">
               <div className="flex items-center space-x-2">
-                <Terminal className="w-5 h-5 text-[#173D35]" />
-                <h3 className="font-bold text-sm text-[#173D35]">
+                <Terminal className="w-5 h-5 text-[#2bd598]" />
+                <h3 className="font-bold text-sm text-[#eafff3]">
                   Scenario Execution Telemetry & Result
                 </h3>
               </div>
               {running && (
-                <span className="text-xs text-[#B68A35] flex items-center gap-1 animate-pulse font-semibold">
+                <span className="text-xs text-[#facc15] flex items-center gap-1 animate-pulse font-semibold">
                   <Clock className="w-3.5 h-3.5 animate-spin" />
                   <span>Executing Scenario {activeScenario}...</span>
                 </span>
@@ -192,8 +192,8 @@ export const HackathonSimulationCenter: React.FC = () => {
             </div>
 
             {errorNotice && (
-              <div className="p-3 bg-[#B85042]/10 border border-[#B85042]/40 text-[#B85042] rounded-xl text-xs flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 text-[#B85042] shrink-0" />
+              <div className="p-3 bg-red-500/15 border border-red-400/40 text-[#f87171] rounded-xl text-xs flex items-center gap-2">
+                <ShieldAlert className="w-4 h-4 text-[#f87171] shrink-0" />
                 <span>{errorNotice}</span>
               </div>
             )}
@@ -201,17 +201,17 @@ export const HackathonSimulationCenter: React.FC = () => {
             {result ? (
               <div className="space-y-3 animate-fade-in">
                 {/* Status Pill */}
-                <div className="flex items-center justify-between bg-[#F5F0E6] p-3 rounded-xl border border-[#DDD6C8]">
+                <div className="flex items-center justify-between bg-[#041911] p-3 rounded-xl border border-[#133e2d]">
                   <div>
-                    <span className="text-[10px] text-[#66706B] uppercase font-mono block">Scenario Name</span>
-                    <h4 className="font-bold text-[#263238] text-sm">{result.scenario}</h4>
+                    <span className="text-[10px] text-[#8db29f] uppercase font-mono block">Scenario Name</span>
+                    <h4 className="font-bold text-[#eafff3] text-sm">{result.scenario}</h4>
                   </div>
 
                   <span
                     className={`text-xs px-3 py-1 rounded-full font-black border flex items-center gap-1.5 ${
                       result.acceptance_test_passed
-                        ? 'bg-[#5D7A4E]/15 text-[#5D7A4E] border-[#5D7A4E]/40'
-                        : 'bg-[#B85042]/15 text-[#B85042] border-[#B85042]/40'
+                        ? 'bg-emerald-500/15 text-[#34d399] border-emerald-400/40'
+                        : 'bg-red-500/15 text-[#f87171] border-red-400/40'
                     }`}
                   >
                     <CheckCircle2 className="w-4 h-4" />
@@ -226,12 +226,12 @@ export const HackathonSimulationCenter: React.FC = () => {
                     .map(([key, val]) => (
                       <div
                         key={key}
-                        className="bg-[#F5F0E6] p-2.5 rounded-xl border border-[#DDD6C8] space-y-0.5"
+                        className="bg-[#041911] p-2.5 rounded-xl border border-[#133e2d] space-y-0.5"
                       >
-                        <span className="text-[10px] text-[#66706B] font-mono uppercase block truncate">
+                        <span className="text-[10px] text-[#8db29f] font-mono uppercase block truncate">
                           {key.replace(/_/g, ' ')}
                         </span>
-                        <span className="font-semibold text-[#263238] text-xs break-words">
+                        <span className="font-semibold text-[#eafff3] text-xs break-words">
                           {typeof val === 'boolean'
                             ? val
                               ? 'TRUE'
@@ -245,14 +245,14 @@ export const HackathonSimulationCenter: React.FC = () => {
                 </div>
 
                 {/* Raw JSON View */}
-                <div className="bg-[#F5F0E6] p-3 rounded-xl border border-[#DDD6C8] text-[11px] font-mono text-[#263238] overflow-x-auto max-h-48">
+                <div className="bg-[#041911] p-3 rounded-xl border border-[#133e2d] text-[11px] font-mono text-[#cbe4d6] overflow-x-auto max-h-48">
                   <pre>{JSON.stringify(result, null, 2)}</pre>
                 </div>
               </div>
             ) : (
               !running && (
-                <div className="p-12 text-center text-[#66706B] space-y-2">
-                  <Sliders className="w-10 h-10 mx-auto text-[#DDD6C8]" />
+                <div className="p-12 text-center text-[#8db29f] space-y-2">
+                  <Sliders className="w-10 h-10 mx-auto text-[#1d543e]" />
                   <p className="text-xs">
                     {bn
                       ? 'বাম পাশ থেকে যেকোনো সিনারিও নির্বাচন করে সিমুলেশন পরিচালনা করুন।'
@@ -263,12 +263,12 @@ export const HackathonSimulationCenter: React.FC = () => {
             )}
           </div>
 
-          <div className="pt-3 border-t border-[#DDD6C8] text-[10px] text-[#66706B] flex items-center justify-between">
+          <div className="pt-3 border-t border-[#133e2d] text-[10px] text-[#8db29f] flex items-center justify-between">
             <span className="flex items-center gap-1">
-              <Database className="w-3 h-3 text-[#173D35]" />
+              <Database className="w-3 h-3 text-[#2bd598]" />
               <span>Causal Deterministic Engine • Full SHA-256 Linkage</span>
             </span>
-            <span className="text-[#B68A35] font-semibold">Simulation Benchmark</span>
+            <span className="text-[#facc15] font-semibold">Simulation Benchmark</span>
           </div>
         </div>
       </div>

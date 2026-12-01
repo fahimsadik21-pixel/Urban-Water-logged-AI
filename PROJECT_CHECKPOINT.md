@@ -1,6 +1,133 @@
 # Urban Water-logged AI Project Checkpoint
 
-Last updated: 2026-11-20 20:25, Asia/Dhaka
+Last updated: 2026-12-02 05:00, Asia/Dhaka
+
+Checkpoint ID: `CP-054-TEAM-AI-CRASHER-AVATARS-AND-CONTACTS`
+
+## Current Phase and Step
+
+Phase 3 Web SaaS UI — Live `/docs` Team AI Crasher Profile Portraits & DIU Contact Emails Updated.
+
+## Work Completed
+
+1. **Updated Team AI Crasher Portraits (`frontend/public/team/`)**:
+   - Added high-resolution portraits `fahim_sadik.jpg` (186,118 B), `farhan_jibon.jpg` (207,164 B), and `fariha_safa.jpg` (89,188 B) while preserving `ashikur_rahaman.png` and `farhan_mahamud.png`.
+2. **Updated Team Contacts & Portrait Framing (`frontend/src/components/LiveDocsModule.tsx`)**:
+   - SK Fahim Sadik: `fahim241-15-320@diu.edu.bd` (`/team/fahim_sadik.jpg`)
+   - FARHAN UDDIN JIBON: `uddin241-15-382@diu.edu.bd` (`/team/farhan_jibon.jpg`)
+   - MD. ASHIKUR RAHAMAN 241-15-128: `ashikur241-15-128@diu.edu.bd` (`/team/ashikur_rahaman.png`)
+   - Fariha Jahan Safa: `jahan241-15-523@diu.edu.bd` (`/team/fariha_safa.jpg`)
+   - MD FARHAN MAHAMUD: `farhan241-15-497@diu.edu.bd` (`/team/farhan_mahamud.png`)
+   - Added `object-top` (`object-cover object-top`) on circular avatar frames so portrait heads stay cleanly centered.
+
+## Files Created or Changed
+
+- Created: `frontend/public/team/fahim_sadik.jpg`, `frontend/public/team/farhan_jibon.jpg`, `frontend/public/team/fariha_safa.jpg`
+- Modified: `frontend/src/components/LiveDocsModule.tsx`, `PROJECT_CHECKPOINT.md`
+
+## Commands & Validation Results
+
+- `npm.cmd --prefix frontend run build`: **PASS** (`tsc -b && vite build`, 0 errors).
+- Verified HTTP `200` on `http://127.0.0.1:8080/team/{fahim_sadik.jpg,farhan_jibon.jpg,fariha_safa.jpg,ashikur_rahaman.png,farhan_mahamud.png}`.
+
+## Resume From Here
+
+1. Audit `http://127.0.0.1:8080/docs` -> **Team AI Crasher** tab cleanly on localhost before pushing to GitHub.
+
+---
+
+Checkpoint ID: `CP-053-HYDRO-RADAR-LOGO-AND-LOGIN-DEMO-REMOVAL`
+
+## Current Phase and Step
+
+Phase 3 Web SaaS UI — Animated Hydro-Radar Shield Brand Logo Project-Wide Rollout & Removal of Watch Demo Video Option from Landing/Login.
+
+## Work Completed
+
+1. **Animated Hydro-Radar Shield Brand Logo Across Entire Project**:
+   - Designed 6 interactive animated logo concepts in artifact `logo_showcase.html`; user selected **Hydro-Radar Shield (`1`)**.
+   - Updated `frontend/src/components/CivicWaterLogo.tsx` (used in `GovernmentHeader.tsx`, `AuthPortal.tsx`, and `LiveDocsModule.tsx`) to render the animated Hydro-Radar Shield SVG (`useId()` unique SVG gradient IDs, rotating emerald radar sector, expanding sonar depth rings, parallax stormwater waves, and central telemetry beacon).
+   - Added radar/sonar/wave CSS keyframes and `prefers-reduced-motion` guards in `frontend/src/index.css`.
+   - Replaced `frontend/public/favicon.svg` (linked from `frontend/index.html`) and updated the inline `<svg class="logo">` in root `index.html` (`/landing`) to match the Hydro-Radar Shield identity.
+   - Integrated `<CivicWaterLogo compact />` into `frontend/src/components/AuthPortal.tsx` beside the landing eyebrow and inside `.login-badge`.
+2. **Removed Watch Demo Video Option from Login**:
+   - Removed `onStartVideoTour`, `Play` button (`tour-bar`), and tour label copy from `frontend/src/components/AuthPortal.tsx` and unused `.tour-bar` CSS from `frontend/src/styles/landing-auth.css`.
+   - Removed `handleStartVideoTour`, `onStartVideoTour` prop on `<AuthPortal>`, and pre-auth `<VideoDemoTourDock>` render from `frontend/src/App.tsx`.
+
+## Files Created or Changed
+
+- Created (Artifact): `logo_showcase.html`
+- Modified: `frontend/src/components/CivicWaterLogo.tsx`, `frontend/src/index.css`, `frontend/public/favicon.svg`, `frontend/src/components/AuthPortal.tsx`, `frontend/src/styles/landing-auth.css`, `frontend/src/App.tsx`, `index.html`, `PROJECT_CHECKPOINT.md`
+
+## Commands & Validation Results
+
+- `npm.cmd --prefix frontend run build` (`tsc -b && vite build`): **PASS** (0 TypeScript or Vite errors in `2.03s`).
+- `Select-String -Path "frontend/src/components/*.tsx" -Pattern "#F5F0E6|#FFFDF8|#DDD6C8|onStartVideoTour|tourText"`: **PASS** (`0` matches).
+- `python -m pytest backend/tests/test_government_ux_and_tour.py backend/tests/test_localization_completeness.py`: **PASS** (7 passed in 19.34s).
+
+## Resume From Here
+
+1. User should refresh `http://127.0.0.1:8080` to verify the animated **Hydro-Radar Shield** logo across Landing/Login, Header, `/docs`, and browser tab favicon, and confirm the Watch Demo Video button is completely gone from Login.
+2. Commit and push to GitHub only after user confirms localhost audit.
+
+---
+
+Checkpoint ID: `CP-052-DARK-EMERALD-THEME-LANDING-AND-MEDIA-REPAIR`
+
+## Current Phase and Step
+
+Phase 3 Web SaaS UI & Verification — Dark Emerald GovTech Theme Overhaul, Dhaka Cable-Unlock Landing/Login Port, Authenticated CCTV/YOLO Media Repair & Localhost Audit Preparation.
+
+## Work Completed
+
+1. **Dhaka Flood Scene & Cable-Unlock Landing/Login (`frontend/src/components/AuthPortal.tsx`, `frontend/src/styles/landing-auth.css`)**:
+   - Ported the Dhaka graffiti brick wall, animated rain, landmarks reflection, wading rickshaw, depth gauge, water ripples, Tapo PTZ camera SVG, draggable/swipeable/keyboard-accessible blue Ethernet cable (`#endB` -> `#camPort`), glossy dark-emerald auth card, 3 portal tabs (`civic`, `operations`, `admin`), Login + Registration forms, 1-click Demo logins, and `বাং`/`EN` switcher directly into React with real backend auth (`POST /api/v1/auth/login`, `/register`).
+   - Kept `Live Pitch Deck & Tech Docs (/docs)` and `Video Demo Tour` exclusively on the Landing/Login page (removed from all post-login headers/sidebars).
+2. **Role-Aware Dark Emerald Command Shell (`#02140d` / `#062218` / `#133e2d` / `#2bd598`)**:
+   - Updated `frontend/src/index.css`, `frontend/src/components/CivicWaterLogo.tsx`, `frontend/src/components/GovernmentHeader.tsx`, `frontend/src/components/Sidebar.tsx`, `frontend/src/components/GovernmentOverview.tsx`, `frontend/src/components/PublicPortalContainer.tsx`, `frontend/src/components/VideoDemoTourDock.tsx`, and `frontend/src/App.tsx`:
+     - Citizen (`civic`): zero left sidebar/empty gutter, no notification bell, header hamburger popover with `System connected`/`unavailable` + `Logout from Civic`, `Citizen services` routes to `Public & Citizen`.
+     - Analyst (`analyst`): collapsible left tray (5 items), no notification bell, header popover with `Logout from Analyst`.
+     - Operator (`operator`): notification bell + collapsible left tray (6 items including `Pump & Safety`), header popover with `Logout from Operator`.
+     - Admin (`admin`): notification bell + collapsible left tray (8 items including `Settings` & `Admin Command`), header popover with `Logout from Admin`.
+     - Added `React.lazy` + `Suspense` route splitting and removed redundant footer refresh button.
+3. **Full Component Dark Emerald Theme Unification (preserving locked `DhakaLiveMap.tsx` and `routes_map.py`)**:
+   - Updated `LiveOperationsView.tsx`, `IoTCameraFleetView.tsx`, `PublicRoadStatus.tsx`, `IncidentIntelligenceView.tsx`, `PriorityQueueView.tsx`, `PumpConsole.tsx`, `CitizenReportingPortal.tsx`, `HackathonSimulationCenter.tsx`, `AuditLedgerVerifier.tsx`, `AdminPanel.tsx`, `SettingsView.tsx`, `LiveDocsModule.tsx`, `SimulationActiveBanner.tsx`, and `SimulationDemoModal.tsx`.
+4. **Authenticated CCTV & YOLO Inference Performance Repair**:
+   - Added `apiFetchBlob` in `frontend/src/lib/api.ts` and `frontend/src/components/AuthenticatedImage.tsx` (IntersectionObserver lazy load + Bearer token + `AbortController` + object URL cleanup + retryable error fallback) and wired into `IoTCameraFleetView.tsx`, `OperatorNotificationDrawer.tsx`, and `SimulationDemoModal.tsx`.
+   - Added `_frame_vision_cache` in `backend/app/api/v1/routes_camera.py` keyed by `(frame_id, conf_threshold)` when `model_loaded` is true.
+
+## Files Created or Changed
+
+- Created: `frontend/src/styles/landing-auth.css`, `frontend/src/components/AuthenticatedImage.tsx`
+- Modified: `frontend/src/index.css`, `frontend/src/lib/api.ts`, `frontend/src/App.tsx`, `frontend/src/components/AuthPortal.tsx`, `frontend/src/components/CivicWaterLogo.tsx`, `frontend/src/components/GovernmentHeader.tsx`, `frontend/src/components/Sidebar.tsx`, `frontend/src/components/GovernmentOverview.tsx`, `frontend/src/components/PublicPortalContainer.tsx`, `frontend/src/components/VideoDemoTourDock.tsx`, `frontend/src/components/LiveOperationsView.tsx`, `frontend/src/components/IoTCameraFleetView.tsx`, `frontend/src/components/PublicRoadStatus.tsx`, `frontend/src/components/IncidentIntelligenceView.tsx`, `frontend/src/components/PriorityQueueView.tsx`, `frontend/src/components/PumpConsole.tsx`, `frontend/src/components/CitizenReportingPortal.tsx`, `frontend/src/components/HackathonSimulationCenter.tsx`, `frontend/src/components/AuditLedgerVerifier.tsx`, `frontend/src/components/AdminPanel.tsx`, `frontend/src/components/SettingsView.tsx`, `frontend/src/components/LiveDocsModule.tsx`, `frontend/src/components/SimulationActiveBanner.tsx`, `frontend/src/components/SimulationDemoModal.tsx`, `frontend/src/components/OperatorNotificationDrawer.tsx`, `backend/app/api/v1/routes_camera.py`, `PROJECT_CHECKPOINT.md`
+- Untouched (locked): `frontend/src/components/DhakaLiveMap.tsx`, `backend/app/api/v1/routes_map.py`
+
+## Commands & Validation Results
+
+- `Select-String -Path "frontend/src/components/*.tsx" -Pattern "#F5F0E6|#FFFDF8|#DDD6C8"`: 0 light-ivory layout slabs remaining (only SVG highlight strokes/dark-header light ink in `CivicWaterLogo.tsx`).
+- `npm.cmd --prefix frontend run build` (`tsc -b && vite build`): **PASS** (0 TypeScript or Vite errors, built in 1.11s).
+- `python scripts/validate_synthetic_datasets.py datasets`: **PASS** (20 CSV files, 1,214,992 rows, `target_leakage_check=PASS`, `audit_chain_linkage=PASS`).
+- `python -m pytest backend/tests/`: 85 passed, 5 failed:
+  - 3 failures in `backend/tests/test_vision_pipeline.py` were rate-limit (`429 Too Many Requests`) collisions from shared `testclient` IP across the full run; re-running `python -m pytest backend/tests/test_vision_pipeline.py` in isolation returned **15 passed (PASS)**.
+  - 2 failures in `test_audit_ledger_api` and `test_audit_cli_db_verification`: pre-existing chain break in local `urban_waterlogged_ai.db` at block `#2556` (`AUD_0002556`, expected `ea18d885f24844dd...`, found `3d1adaa44c768bf4...`).
+- Live Localhost API Smoke Verification (`http://127.0.0.1:8000` & Vite proxy `http://127.0.0.1:8080`):
+  - `GET /health`: **200** `{"status":"HEALTHY"}`
+  - `POST /api/v1/auth/login` (`civic`, `analyst`, `operator`, `admin`): all **200 OK**
+  - `GET /api/v1/cameras/frames/FRM_LOC_001_04/image` (Bearer auth): **200** `image/jpeg` (`92050` bytes)
+  - `POST /api/v1/cameras/frames/FRM_LOC_001_04/analyze`: 1st call **200 OK** (3 masks, 19.40s), 2nd cached call **200 OK** (0.02s).
+- Automated Browser QA (`Chrome DevTools` subagent): **BLOCKED / NOT RUN** (`DevToolsActivePort` missing because Chrome remote debugging is not active on user's machine).
+
+## Assumptions, Technical Decisions & Known Limitations
+
+- Localhost servers kept running (`http://127.0.0.1:8080` frontend, `http://127.0.0.1:8000` backend) for user's local audit; **no git commit/push or remote deployment executed**.
+- `urban_waterlogged_ai.db` still contains a prior broken chain at `AUD_0002556` (needs clean re-seed if local DB ledger verification is required).
+
+## Resume From Here
+
+1. User should audit the app locally at `http://127.0.0.1:8080` (all 4 roles, Landing cable unlock, `/docs`, IoT & Camera Fleet CCTV frames, and Bangla/English toggle), OR enable Chrome remote debugging (`chrome://inspect/#remote-debugging`) if automated browser QA is desired.
+2. Only after user approves the localhost audit, optionally investigate/re-seed `urban_waterlogged_ai.db` ledger `#2556` if needed, then commit & push to GitHub / deploy.
+
+---
 
 Checkpoint ID: `CP-051-LIVE-DOCS-AND-PITCH-DECK-MODULE`
 

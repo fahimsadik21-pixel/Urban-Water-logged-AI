@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { useLanguage } from '../contexts/LanguageContext';
+import { AuthenticatedImage } from './AuthenticatedImage';
 import type { OperatorNotificationItem } from '../types';
 
 interface OperatorNotificationDrawerProps {
@@ -309,11 +310,12 @@ export const OperatorNotificationDrawer: React.FC<OperatorNotificationDrawerProp
                     <Eye className="w-3.5 h-3.5 text-cyan-400" />
                     {bn ? 'নাগরিক সংযুক্ত ছবি (অফ-চেইন সংরক্ষিত)' : 'Citizen Photo Evidence (Off-Chain Storage)'}
                   </label>
-                  <div className="rounded-xl border border-slate-700 overflow-hidden bg-black/60 max-h-56 flex items-center justify-center relative">
-                    <img
+                  <div className="rounded-xl border border-slate-700 overflow-hidden bg-black/60 h-52 flex items-center justify-center relative">
+                    <AuthenticatedImage
                       src={selectedNotif.photo_url}
                       alt="Citizen evidence"
-                      className="w-full h-auto object-cover max-h-56"
+                      eager
+                      className="w-full h-full object-cover"
                     />
                     <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/70 text-[10px] text-slate-300 font-mono">
                       SHA-256: {selectedNotif.photo_hash ? selectedNotif.photo_hash.slice(0, 16) + '...' : 'Verified'}

@@ -39,17 +39,48 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function readCachedUser(): AuthUser | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    if (!localStorage.getItem('uwai_token')) return null;
+    const raw = localStorage.getItem('uwai_user');
+    return raw ? (JSON.parse(raw) as AuthUser) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<AuthUser | null>(() => readCachedUser());
+  // Never block first paint with a full-screen spinner; validate session in background and warm up backend.
+  const [loading] = useState(false);
 
   const refresh = useCallback(async () => {
+    const hasToken = typeof window !== 'undefined' && Boolean(localStorage.getItem('uwai_token'));
+    if (!hasToken) {
+      // Silently warm up cloud backend while visitor views the landing screen
+      void apiFetch<{ status: string }>('/health').catch(() => undefined);
+      try {
+        const cookieUser = await apiFetch<AuthUser>('/api/v1/auth/me');
+        setUser(cookieUser);
+        localStorage.setItem('uwai_user', JSON.stringify(cookieUser));
+      } catch {
+        // Not signed in — stay on landing with 0ms delay
+      }
+      return;
+    }
+
     try {
-      setUser(await apiFetch<AuthUser>('/api/v1/auth/me'));
-    } catch {
-      setUser(null);
-    } finally {
-      setLoading(false);
+      const verified = await apiFetch<AuthUser>('/api/v1/auth/me');
+      setUser(verified);
+      localStorage.setItem('uwai_user', JSON.stringify(verified));
+    } catch (err: any) {
+      // Clear cached session if rejected as unauthorized (401/403); keep optimistic view only on transient network hiccup
+      if (err?.status === 401 || err?.status === 403) {
+        localStorage.removeItem('uwai_token');
+        localStorage.removeItem('uwai_user');
+        setUser(null);
+      }
     }
   }, []);
 
@@ -66,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (session.access_token) {
         localStorage.setItem('uwai_token', session.access_token);
       }
+      localStorage.setItem('uwai_user', JSON.stringify(session.user));
       setUser(session.user);
     } catch (err: any) {
       if (err?.message?.includes('not authorized for this portal')) {
@@ -79,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (altSession.access_token) {
               localStorage.setItem('uwai_token', altSession.access_token);
             }
+            localStorage.setItem('uwai_user', JSON.stringify(altSession.user));
             setUser(altSession.user);
             return;
           } catch {
@@ -148,6 +181,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await apiFetch<void>('/api/v1/auth/logout', { method: 'POST' });
     } finally {
       localStorage.removeItem('uwai_token');
+      localStorage.removeItem('uwai_user');
       setUser(null);
     }
   }, []);

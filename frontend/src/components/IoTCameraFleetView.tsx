@@ -16,6 +16,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { DhakaMiniGisMap, type DeviceNodeData } from './DhakaMiniGisMap';
+import { AuthenticatedImage } from './AuthenticatedImage';
 import { useLanguage } from '../contexts/LanguageContext';
 import { apiFetch } from '../lib/api';
 
@@ -127,7 +128,7 @@ export const IoTCameraFleetView: React.FC = () => {
       const q = (r.baseQuality - (regWarning * 0.01) - (regOffline * 0.02)).toFixed(2);
       const unc = (0.02 + regWarning * 0.01 + regOffline * 0.02).toFixed(2);
       const status = regOffline > 0 ? (bn ? 'সতর্কতা' : 'Warning') : (bn ? 'সুস্থ' : 'Healthy');
-      const statusColor = regOffline > 0 ? 'text-[#B68A35]' : 'text-[#5D7A4E]';
+      const statusColor = regOffline > 0 ? 'text-[#facc15]' : 'text-[#34d399]';
       return {
         zone: r.name,
         quality: `${q} ± 0.02`,
@@ -229,10 +230,12 @@ export const IoTCameraFleetView: React.FC = () => {
       .catch((error) => console.warn('Device health fetch failed:', error));
   }, []);
 
-  // Fetch camera streams when sub-tab switches or on mount
+  // Fetch camera streams once on mount (avoid repeated network storms when toggling sub-tabs)
   useEffect(() => {
+    let active = true;
     apiFetch<any[]>('/api/v1/cameras/streams')
       .then((data) => {
+        if (!active) return;
         if (Array.isArray(data) && data.length > 0) {
           setCameraStreams(data);
           try {
@@ -245,33 +248,53 @@ export const IoTCameraFleetView: React.FC = () => {
         }
       })
       .catch((err) => console.warn('Camera streams fetch failed:', err));
-  }, [activeSubTab]);
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  // When inspecting a camera or switching frame index
+  // When inspecting a camera or switching frame index — cancel stale requests
   useEffect(() => {
     if (!inspectingCamera) return;
+    const controller = new AbortController();
+    let cancelled = false;
     const locId = inspectingCamera.location_id;
     const frameId = `FRM_${locId}_${String(inspectingFrameIdx).padStart(2, '0')}`;
 
     setEvidenceStatus(null);
     setIsAnalyzing(true);
 
-    apiFetch<any>(`/api/v1/cameras/frames/${frameId}`)
-      .then((data) => setFrameData(data))
-      .catch(() => setFrameData(null));
+    apiFetch<any>(`/api/v1/cameras/frames/${frameId}`, { signal: controller.signal })
+      .then((data) => {
+        if (!cancelled) setFrameData(data);
+      })
+      .catch((err: any) => {
+        if (!cancelled && err?.name !== 'AbortError') setFrameData(null);
+      });
 
     apiFetch<any>(`/api/v1/cameras/frames/${frameId}/analyze`, {
       method: 'POST',
       body: JSON.stringify({ conf_threshold: 0.25 }),
+      signal: controller.signal,
     })
       .then((data) => {
+        if (cancelled) return;
         setFrameAnalysis(data);
         if (data?.evidence_integrity) {
           setEvidenceStatus(data.evidence_integrity);
         }
       })
-      .catch(() => setFrameAnalysis(null))
-      .finally(() => setIsAnalyzing(false));
+      .catch((err: any) => {
+        if (!cancelled && err?.name !== 'AbortError') setFrameAnalysis(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIsAnalyzing(false);
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [inspectingCamera, inspectingFrameIdx]);
 
   const handleVerifyEvidence = (frameId: string) => {
@@ -327,17 +350,17 @@ export const IoTCameraFleetView: React.FC = () => {
   });
 
   return (
-    <div className="flex flex-col h-full w-full bg-[#F5F0E6] overflow-y-auto text-[#263238] animate-fade-in">
+    <div className="flex flex-col h-full w-full bg-[#02140d] overflow-y-auto text-[#eafff3] animate-fade-in">
       {/* 1. Header Bar with Sub-Tabs */}
-      <header className="h-12 border-b border-[#DDD6C8] bg-[#FFFDF8] px-5 flex items-center justify-between shrink-0 shadow-xs">
+      <header className="h-12 border-b border-[#133e2d] bg-[#041d14] px-5 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
-          <div className="flex bg-[#F5F0E6] p-1 rounded-xl border border-[#DDD6C8]">
+          <div className="flex bg-[#02140d] p-1 rounded-xl border border-[#133e2d]">
             <button
               onClick={() => setActiveSubTab('iot')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 activeSubTab === 'iot'
-                  ? 'bg-[#173D35] text-[#FFFDF8] shadow-sm'
-                  : 'text-[#66706B] hover:text-[#263238]'
+                  ? 'bg-[#0b4b34] text-[#eafff3] border border-[#2bd598]/40 shadow-sm'
+                  : 'text-[#8db29f] hover:text-[#eafff3]'
               }`}
             >
               <Cpu className="w-3.5 h-3.5" />
@@ -346,10 +369,10 @@ export const IoTCameraFleetView: React.FC = () => {
 
             <button
               onClick={() => setActiveSubTab('camera')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 activeSubTab === 'camera'
-                  ? 'bg-[#173D35] text-[#FFFDF8] shadow-sm'
-                  : 'text-[#66706B] hover:text-[#263238]'
+                  ? 'bg-[#0b4b34] text-[#eafff3] border border-[#2bd598]/40 shadow-sm'
+                  : 'text-[#8db29f] hover:text-[#eafff3]'
               }`}
             >
               <Camera className="w-3.5 h-3.5" />
@@ -358,10 +381,10 @@ export const IoTCameraFleetView: React.FC = () => {
 
             <button
               onClick={() => setActiveSubTab('health')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 activeSubTab === 'health'
-                  ? 'bg-[#173D35] text-[#FFFDF8] shadow-sm'
-                  : 'text-[#66706B] hover:text-[#263238]'
+                  ? 'bg-[#0b4b34] text-[#eafff3] border border-[#2bd598]/40 shadow-sm'
+                  : 'text-[#8db29f] hover:text-[#eafff3]'
               }`}
             >
               <Activity className="w-3.5 h-3.5" />
@@ -370,12 +393,12 @@ export const IoTCameraFleetView: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 text-xs text-[#263238] bg-[#FFFDF8] px-2.5 py-1 rounded-md border border-[#DDD6C8] font-semibold">
-              <MapPin className="w-3.5 h-3.5 text-[#173D35]" />
+            <div className="flex items-center gap-1.5 text-xs text-[#eafff3] bg-[#062218] px-2.5 py-1 rounded-md border border-[#133e2d] font-semibold">
+              <MapPin className="w-3.5 h-3.5 text-[#2bd598]" />
               <span>{bn ? 'ঢাকা' : 'Dhaka'}</span>
             </div>
 
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#B68A35]/15 border border-[#B68A35]/40 text-[#8c6722] text-xs font-semibold">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500/15 border border-amber-400/35 text-amber-300 text-xs font-semibold">
               <AlertTriangle className="w-3.5 h-3.5" />
               <span>{bn ? 'সিমুলেশন মোড' : 'Simulation Mode'}</span>
             </div>
@@ -387,35 +410,35 @@ export const IoTCameraFleetView: React.FC = () => {
       {activeSubTab === 'iot' && (
         <div className="p-4 md:p-6 max-w-7xl mx-auto w-full space-y-4">
           <div>
-            <h3 className="text-base font-bold text-[#263238]">{bn ? 'আইওটি সেন্সর বহর' : 'IoT Sensor Fleet'}</h3>
-            <p className="text-xs text-[#66706B]">{bn ? 'ঢাকা মিউনিসিপ্যাল পরিবেশগত সেন্সিং মেশ' : 'Dhaka Municipal Environmental Sensing Mesh'}</p>
+            <h3 className="text-base font-bold text-[#eafff3]">{bn ? 'আইওটি সেন্সর বহর' : 'IoT Sensor Fleet'}</h3>
+            <p className="text-xs text-[#8db29f]">{bn ? 'ঢাকা মিউনিসিপ্যাল পরিবেশগত সেন্সিং মেশ' : 'Dhaka Municipal Environmental Sensing Mesh'}</p>
           </div>
 
           {/* 6 KPI Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-            <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#66706B] block mb-1 font-semibold">{bn ? 'মোট নোড' : 'Total Nodes'}</span>
-              <div className="text-xl font-black text-[#263238] font-mono">{formatNumber(sampleNodes.length)}</div>
+            <div className="bg-[#062218] border border-[#133e2d] rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#8db29f] block mb-1 font-semibold">{bn ? 'মোট নোড' : 'Total Nodes'}</span>
+              <div className="text-xl font-black text-[#eafff3] font-mono">{formatNumber(sampleNodes.length)}</div>
             </div>
-            <div className="bg-[#FFFDF8] border border-[#5D7A4E]/40 rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#5D7A4E] block mb-1 font-semibold">{bn ? 'সক্রিয় (সুস্থ)' : 'Active (Healthy)'}</span>
-              <div className="text-xl font-black text-[#5D7A4E] font-mono">{formatNumber(activeCount)}</div>
+            <div className="bg-[#062218] border border-emerald-400/35 rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#34d399] block mb-1 font-semibold">{bn ? 'সক্রিয় (সুস্থ)' : 'Active (Healthy)'}</span>
+              <div className="text-xl font-black text-[#34d399] font-mono">{formatNumber(activeCount)}</div>
             </div>
-            <div className="bg-[#FFFDF8] border border-[#B68A35]/40 rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#B68A35] block mb-1 font-semibold">{bn ? 'সতর্কতা' : 'Warning'}</span>
-              <div className="text-xl font-black text-[#B68A35] font-mono">{formatNumber(warningCount)}</div>
+            <div className="bg-[#062218] border border-amber-400/35 rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#facc15] block mb-1 font-semibold">{bn ? 'সতর্কতা' : 'Warning'}</span>
+              <div className="text-xl font-black text-[#facc15] font-mono">{formatNumber(warningCount)}</div>
             </div>
-            <div className="bg-[#FFFDF8] border border-[#B85042]/40 rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#B85042] block mb-1 font-semibold">{bn ? 'অফলাইন' : 'Offline'}</span>
-              <div className="text-xl font-black text-[#B85042] font-mono">{formatNumber(offlineCount)}</div>
+            <div className="bg-[#062218] border border-red-400/35 rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#f87171] block mb-1 font-semibold">{bn ? 'অফলাইন' : 'Offline'}</span>
+              <div className="text-xl font-black text-[#f87171] font-mono">{formatNumber(offlineCount)}</div>
             </div>
-            <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#66706B] block mb-1 font-semibold">{bn ? 'গড় ব্যাটারি' : 'Avg Battery'}</span>
-              <div className="text-xl font-black text-[#173D35] font-mono">{formatNumber(averageBattery)}%</div>
+            <div className="bg-[#062218] border border-[#133e2d] rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#8db29f] block mb-1 font-semibold">{bn ? 'গড় ব্যাটারি' : 'Avg Battery'}</span>
+              <div className="text-xl font-black text-[#2bd598] font-mono">{formatNumber(averageBattery)}%</div>
             </div>
-            <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#66706B] block mb-1 font-semibold">{bn ? 'মোট ক্যাশ' : 'Total Cache'}</span>
-              <div className="text-xl font-black text-[#C96B35] font-mono">{formatNumber(queuedCount)}</div>
+            <div className="bg-[#062218] border border-[#133e2d] rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#8db29f] block mb-1 font-semibold">{bn ? 'মোট ক্যাশ' : 'Total Cache'}</span>
+              <div className="text-xl font-black text-[#fb923c] font-mono">{formatNumber(queuedCount)}</div>
             </div>
           </div>
 
@@ -432,10 +455,10 @@ export const IoTCameraFleetView: React.FC = () => {
               />
             </div>
 
-            <div className="lg:col-span-7 bg-[#FFFDF8] border border-[#DDD6C8] rounded-2xl flex flex-col justify-between overflow-hidden shadow-sm">
-              <div className="p-3 border-b border-[#DDD6C8] flex flex-wrap items-center justify-between gap-3 bg-[#F5F0E6]/50">
+            <div className="lg:col-span-7 bg-[#062218] border border-[#133e2d] rounded-2xl flex flex-col justify-between overflow-hidden shadow-sm">
+              <div className="p-3 border-b border-[#133e2d] flex flex-wrap items-center justify-between gap-3 bg-[#041911]">
                 <div className="relative flex-1 min-w-[200px]">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#66706B]" />
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#8db29f]" />
                   <input
                     type="text"
                     placeholder={bn ? 'নোড আইডি বা এলাকা খুঁজুন...' : 'Search node ID, location...'}
@@ -444,7 +467,7 @@ export const IoTCameraFleetView: React.FC = () => {
                       setSearchQuery(e.target.value);
                       setNodePage(1);
                     }}
-                    className="w-full bg-white border border-[#DDD6C8] rounded-lg pl-8 pr-3 py-1.5 text-xs text-[#263238] placeholder-[#66706B] outline-none focus:border-[#173D35]"
+                    className="w-full bg-[#02140d] border border-[#133e2d] rounded-lg pl-8 pr-3 py-1.5 text-xs text-[#eafff3] placeholder-[#6b8e7b] outline-none focus:border-[#2bd598]"
                   />
                 </div>
 
@@ -456,10 +479,10 @@ export const IoTCameraFleetView: React.FC = () => {
                         setNodeStatusFilter(status);
                         setNodePage(1);
                       }}
-                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
                         nodeStatusFilter === status
-                          ? 'bg-[#173D35] text-[#FFFDF8] shadow-xs'
-                          : 'bg-white text-[#66706B] hover:text-[#263238] border border-[#DDD6C8]'
+                          ? 'bg-[#0b4b34] text-[#eafff3] border border-[#2bd598]/40 shadow-xs'
+                          : 'bg-[#02140d] text-[#8db29f] hover:text-[#eafff3] border border-[#133e2d]'
                       }`}
                     >
                       {status === 'ALL' ? (bn ? 'সকল' : 'ALL') : status === 'ONLINE' ? (bn ? 'অনলাইন' : 'ONLINE') : (bn ? 'অফলাইন' : 'OFFLINE')}
@@ -470,7 +493,7 @@ export const IoTCameraFleetView: React.FC = () => {
 
               <div className="overflow-x-auto flex-1">
                 <table className="w-full text-left text-xs whitespace-nowrap">
-                  <thead className="bg-[#F5F0E6] text-[11px] text-[#66706B] uppercase tracking-wider sticky top-0 z-10 border-b border-[#DDD6C8]">
+                  <thead className="bg-[#041911] text-[11px] text-[#8db29f] uppercase tracking-wider sticky top-0 z-10 border-b border-[#133e2d]">
                     <tr>
                       <th className="py-2.5 px-3">{bn ? 'নোড / লোকেশন' : 'Node / Location'}</th>
                       <th className="py-2.5 px-3">{bn ? 'ব্যাটারি' : 'Battery'}</th>
@@ -483,7 +506,7 @@ export const IoTCameraFleetView: React.FC = () => {
                       <th className="py-2.5 px-3">{bn ? 'ক্যাডেন্স' : 'Cadence'}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#DDD6C8] text-[#263238]">
+                  <tbody className="divide-y divide-[#133e2d] text-[#eafff3]">
                     {paginatedNodes.map((n) => {
                       const isSelected = n.nodeId === selectedNodeId;
                       const isHovered = n.nodeId === hoveredNodeId;
@@ -497,10 +520,10 @@ export const IoTCameraFleetView: React.FC = () => {
                           onMouseLeave={() => setHoveredNodeId(null)}
                           className={`cursor-pointer transition-colors ${
                             isSelected
-                              ? 'bg-[#173D35]/10 border-l-4 border-l-[#173D35] text-[#263238] font-medium'
+                              ? 'bg-[#2bd598]/15 border-l-4 border-l-[#2bd598] text-[#eafff3] font-medium'
                               : isHovered
-                              ? 'bg-[#F5F0E6] text-[#263238]'
-                              : 'hover:bg-[#F5F0E6]/60'
+                              ? 'bg-[#0b2f21] text-[#eafff3]'
+                              : 'hover:bg-[#08291d]'
                           }`}
                         >
                           <td className="py-2 px-3">
@@ -508,18 +531,18 @@ export const IoTCameraFleetView: React.FC = () => {
                               <span
                                 className={`w-2 h-2 rounded-full shrink-0 ${
                                   n.statusCategory === 'ACTIVE'
-                                    ? 'bg-[#5D7A4E]'
+                                    ? 'bg-[#34d399]'
                                     : n.statusCategory === 'WARNING'
-                                    ? 'bg-[#B68A35]'
-                                    : 'bg-[#B85042]'
+                                    ? 'bg-[#facc15]'
+                                    : 'bg-[#f87171]'
                                 }`}
                               />
                               <div>
-                                <span className="block font-bold text-[#263238]">{n.zoneName}</span>
-                                <div className="flex items-center gap-1.5 font-mono text-[10px] text-[#66706B]">
+                                <span className="block font-bold text-[#eafff3]">{n.zoneName}</span>
+                                <div className="flex items-center gap-1.5 font-mono text-[10px] text-[#8db29f]">
                                   <span>{n.locationId} · {n.nodeId}</span>
                                   {!hasCoords && (
-                                    <span className="text-[9px] text-[#8c6722] bg-[#B68A35]/15 px-1 py-0.2 rounded border border-[#B68A35]/30 font-sans">
+                                    <span className="text-[9px] text-[#facc15] bg-amber-500/15 px-1 py-0.2 rounded border border-amber-400/30 font-sans">
                                       {bn ? 'ম্যাপে অনুপস্থিত' : 'Map location unavailable'}
                                     </span>
                                   )}
@@ -530,17 +553,17 @@ export const IoTCameraFleetView: React.FC = () => {
                           <td className="py-2 px-3 font-mono">{n.battery}</td>
                           <td className="py-2 px-3">
                             {n.mains ? (
-                              <span className="text-[#5D7A4E] font-bold">{bn ? '✔ হ্যাঁ' : '✔ Yes'}</span>
+                              <span className="text-[#34d399] font-bold">{bn ? '✔ হ্যাঁ' : '✔ Yes'}</span>
                             ) : (
-                              <span className="text-[#B85042] font-bold">{bn ? '✖ না' : '✖ No'}</span>
+                              <span className="text-[#f87171] font-bold">{bn ? '✖ না' : '✖ No'}</span>
                             )}
                           </td>
                           <td className="py-2 px-3">
                             <span
                               className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                                 n.network === 'ONLINE'
-                                  ? 'bg-[#5D7A4E]/15 text-[#5D7A4E]'
-                                  : 'bg-[#B85042]/15 text-[#B85042]'
+                                  ? 'bg-emerald-500/15 text-[#34d399]'
+                                  : 'bg-red-500/15 text-[#f87171]'
                               }`}
                             >
                               {n.network === 'ONLINE' ? (bn ? 'অনলাইন' : 'ONLINE') : (bn ? 'অফলাইন' : 'OFFLINE')}
@@ -548,22 +571,22 @@ export const IoTCameraFleetView: React.FC = () => {
                           </td>
                           <td className="py-2 px-3 font-mono text-[11px]">{n.signal === 'No signal' ? (bn ? 'সিগন্যাল নেই' : 'No signal') : n.signal}</td>
                           <td className="py-2 px-3 font-mono">{formatNumber(n.cache)}</td>
-                          <td className="py-2 px-3 text-[11px] text-[#66706B]">{n.lastSync === 'Live' ? (bn ? 'লাইভ' : 'Live') : (bn ? 'সিঙ্ক অপেক্ষমাণ' : 'Pending sync')}</td>
+                          <td className="py-2 px-3 text-[11px] text-[#8db29f]">{n.lastSync === 'Live' ? (bn ? 'লাইভ' : 'Live') : (bn ? 'সিঙ্ক অপেক্ষমাণ' : 'Pending sync')}</td>
                           <td className="py-2 px-3">
                             <span
                               className={`text-[11px] font-semibold ${
                                 n.sensorHealth === 'Healthy'
-                                  ? 'text-[#5D7A4E]'
+                                  ? 'text-[#34d399]'
                                   : n.sensorHealth === 'Degraded'
-                                  ? 'text-[#B68A35]'
-                                  : 'text-[#B85042]'
+                                  ? 'text-[#facc15]'
+                                  : 'text-[#f87171]'
                               }`}
                             >
                               {n.sensorHealth === 'Healthy' ? (bn ? 'সুস্থ' : 'Healthy') : n.sensorHealth === 'Degraded' ? (bn ? 'দুর্বল' : 'Degraded') : (bn ? 'ত্রুটি' : n.sensorHealth)}
                             </span>
                           </td>
                           <td className="py-2 px-3">
-                            <span className="px-2 py-0.5 rounded text-[10px] bg-[#F5F0E6] text-[#66706B] border border-[#DDD6C8]">
+                            <span className="px-2 py-0.5 rounded text-[10px] bg-[#041911] text-[#8db29f] border border-[#133e2d]">
                               {n.cadence}
                             </span>
                           </td>
@@ -575,7 +598,7 @@ export const IoTCameraFleetView: React.FC = () => {
               </div>
 
               {/* Pagination */}
-              <div className="p-3 border-t border-[#DDD6C8] flex items-center justify-between text-xs text-[#66706B] bg-[#F5F0E6]/30">
+              <div className="p-3 border-t border-[#133e2d] flex items-center justify-between text-xs text-[#8db29f] bg-[#041911]">
                 <span>
                   {bn
                     ? `${formatNumber(filteredNodes.length)}টি নোডের মধ্যে ${formatNumber((nodePage - 1) * pageSize + 1)}–${formatNumber(Math.min(nodePage * pageSize, filteredNodes.length))} দেখানো হচ্ছে`
@@ -586,8 +609,8 @@ export const IoTCameraFleetView: React.FC = () => {
                     <button
                       key={p}
                       onClick={() => setNodePage(p)}
-                      className={`w-6 h-6 rounded text-xs font-semibold ${
-                        nodePage === p ? 'bg-[#173D35] text-[#FFFDF8]' : 'hover:bg-[#DDD6C8] text-[#66706B]'
+                      className={`w-6 h-6 rounded text-xs font-semibold cursor-pointer ${
+                        nodePage === p ? 'bg-[#0b4b34] text-[#eafff3] border border-[#2bd598]/40' : 'hover:bg-[#0b2f21] text-[#8db29f]'
                       }`}
                     >
                       {p}
@@ -605,19 +628,19 @@ export const IoTCameraFleetView: React.FC = () => {
         <div className="p-4 md:p-6 max-w-7xl mx-auto w-full space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-bold text-[#263238] flex items-center gap-2">
+              <h3 className="text-base font-bold text-[#eafff3] flex items-center gap-2">
                 <span>{bn ? 'ক্যামেরা ও এজ এআই বহর' : 'Camera & Edge AI Fleet'}</span>
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#173D35]/10 text-[#173D35] border border-[#173D35]/30">
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#2bd598]/15 text-[#2bd598] border border-[#2bd598]/30">
                   {bn ? `ঢাকা মিউনিসিপ্যাল নজরদারি (${formatNumber(50)} নোড)` : 'Dhaka Municipal Surveillance (50 Nodes)'}
                 </span>
               </h3>
-              <p className="text-xs text-[#66706B]">
+              <p className="text-xs text-[#8db29f]">
                 {bn ? 'লোকাল এজ YOLO সেগমেন্টেশন মডেল • টেম্পার-প্রুফ SHA-256 লেজার' : 'Local Edge YOLO Segmentation Model • Tamper-Evident SHA-256 Ledger'}
               </p>
             </div>
 
             {/* Disclaimer pill */}
-            <div className="bg-[#B68A35]/15 border border-[#B68A35]/40 px-3 py-1 rounded-lg text-[11px] text-[#8c6722] flex items-center gap-1.5 font-semibold">
+            <div className="bg-amber-500/15 border border-amber-400/35 px-3 py-1 rounded-lg text-[11px] text-amber-300 flex items-center gap-1.5 font-semibold">
               <AlertTriangle className="w-3.5 h-3.5" />
               <span>{bn ? 'সিন্থেটিক-প্রশিক্ষিত সিমুলেশন মডেল — ফিল্ড ভ্যালিডেটেড নয়।' : 'Synthetic-trained simulation model — not field validated.'}</span>
             </div>
@@ -625,67 +648,67 @@ export const IoTCameraFleetView: React.FC = () => {
 
           {/* 6 KPI Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-            <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#66706B] block mb-1 font-semibold">{bn ? 'মোট ক্যামেরা' : 'Total Cameras'}</span>
-              <div className="text-xl font-black text-[#263238] font-mono">{formatNumber(cameraStreams.length)}</div>
+            <div className="bg-[#062218] border border-[#133e2d] rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#8db29f] block mb-1 font-semibold">{bn ? 'মোট ক্যামেরা' : 'Total Cameras'}</span>
+              <div className="text-xl font-black text-[#eafff3] font-mono">{formatNumber(cameraStreams.length)}</div>
             </div>
-            <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#173D35] block mb-1 font-semibold">{bn ? 'আইপি ক্যামেরা (RTSP)' : 'IP Camera (RTSP)'}</span>
-              <div className="text-xl font-black text-[#173D35] font-mono">
+            <div className="bg-[#062218] border border-[#133e2d] rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#2bd598] block mb-1 font-semibold">{bn ? 'আইপি ক্যামেরা (RTSP)' : 'IP Camera (RTSP)'}</span>
+              <div className="text-xl font-black text-[#2bd598] font-mono">
                 {formatNumber(cameraStreams.filter((c) => c.protocol === 'rtsp_ip').length)}
               </div>
             </div>
-            <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#8c6722] block mb-1 font-semibold">{bn ? 'অ্যানালগ ডিভিআর' : 'Analog DVR'}</span>
-              <div className="text-xl font-black text-[#8c6722] font-mono">
+            <div className="bg-[#062218] border border-[#133e2d] rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#facc15] block mb-1 font-semibold">{bn ? 'অ্যানালগ ডিভিআর' : 'Analog DVR'}</span>
+              <div className="text-xl font-black text-[#facc15] font-mono">
                 {formatNumber(cameraStreams.filter((c) => c.protocol === 'analog_dvr').length)}
               </div>
             </div>
-            <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#66706B] block mb-1 font-semibold">{bn ? 'এজ সিভি নোড' : 'Edge CV Nodes'}</span>
-              <div className="text-xl font-black text-[#263238] font-mono">{formatNumber(cameraStreams.length)}</div>
+            <div className="bg-[#062218] border border-[#133e2d] rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#8db29f] block mb-1 font-semibold">{bn ? 'এজ সিভি নোড' : 'Edge CV Nodes'}</span>
+              <div className="text-xl font-black text-[#eafff3] font-mono">{formatNumber(cameraStreams.length)}</div>
             </div>
-            <div className="bg-[#FFFDF8] border border-[#5D7A4E]/40 rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#5D7A4E] block mb-1 font-semibold">{bn ? 'সক্রিয় স্ট্রিম' : 'Streams Active'}</span>
-              <div className="text-xl font-black text-[#5D7A4E] font-mono">
+            <div className="bg-[#062218] border border-emerald-400/35 rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#34d399] block mb-1 font-semibold">{bn ? 'সক্রিয় স্ট্রিম' : 'Streams Active'}</span>
+              <div className="text-xl font-black text-[#34d399] font-mono">
                 {formatNumber(cameraStreams.filter((c) => c.status === 'STREAMING').length)}
               </div>
             </div>
-            <div className="bg-[#FFFDF8] border border-[#5D7A4E]/40 rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#5D7A4E] block mb-1 font-semibold">{bn ? 'প্রমাণ চেইন' : 'Evidence Chain'}</span>
-              <div className="text-xl font-black text-[#5D7A4E] font-mono">{bn ? '১০০% অক্ষত' : '100% Intact'}</div>
+            <div className="bg-[#062218] border border-emerald-400/35 rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#34d399] block mb-1 font-semibold">{bn ? 'প্রমাণ চেইন' : 'Evidence Chain'}</span>
+              <div className="text-xl font-black text-[#34d399] font-mono">{bn ? '১০০% অক্ষত' : '100% Intact'}</div>
             </div>
           </div>
 
           {/* Filter Bar & Search */}
-          <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+          <div className="bg-[#062218] border border-[#133e2d] rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setCameraFilter('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   cameraFilter === 'all'
-                    ? 'bg-[#173D35] text-[#FFFDF8] shadow-sm'
-                    : 'bg-[#F5F0E6] text-[#66706B] hover:text-[#263238] border border-[#DDD6C8]'
+                    ? 'bg-[#0b4b34] text-[#eafff3] border border-[#2bd598]/40 shadow-sm'
+                    : 'bg-[#041911] text-[#8db29f] hover:text-[#eafff3] border border-[#133e2d]'
                 }`}
               >
                 {bn ? `সকল (${formatNumber(50)})` : 'All (50)'}
               </button>
               <button
                 onClick={() => setCameraFilter('ip')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   cameraFilter === 'ip'
-                    ? 'bg-[#173D35] text-[#FFFDF8] shadow-sm'
-                    : 'bg-[#F5F0E6] text-[#66706B] hover:text-[#263238] border border-[#DDD6C8]'
+                    ? 'bg-[#0b4b34] text-[#eafff3] border border-[#2bd598]/40 shadow-sm'
+                    : 'bg-[#041911] text-[#8db29f] hover:text-[#eafff3] border border-[#133e2d]'
                 }`}
               >
                 {bn ? `আইপি ক্যামেরা (${formatNumber(25)})` : 'IP Camera (25)'}
               </button>
               <button
                 onClick={() => setCameraFilter('analog')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   cameraFilter === 'analog'
-                    ? 'bg-[#B68A35] text-[#FFFDF8] shadow-sm'
-                    : 'bg-[#F5F0E6] text-[#66706B] hover:text-[#263238] border border-[#DDD6C8]'
+                    ? 'bg-amber-600/80 text-white border border-amber-400/40 shadow-sm'
+                    : 'bg-[#041911] text-[#8db29f] hover:text-[#eafff3] border border-[#133e2d]'
                 }`}
               >
                 {bn ? `অ্যানালগ ডিভিআর (${formatNumber(25)})` : 'Analog DVR (25)'}
@@ -694,20 +717,20 @@ export const IoTCameraFleetView: React.FC = () => {
 
             <div className="flex items-center gap-2 flex-1 max-w-md justify-end">
               <div className="relative w-full">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#66706B]" />
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#8db29f]" />
                 <input
                   type="text"
                   placeholder={bn ? 'ক্যামেরা আইডি, লোকেশন বা এলাকা খুঁজুন...' : 'Filter camera ID, location ID, or area...'}
                   value={cameraSearch}
                   onChange={(e) => setCameraSearch(e.target.value)}
-                  className="w-full bg-white border border-[#DDD6C8] rounded-lg pl-8 pr-3 py-1.5 text-xs text-[#263238] placeholder-[#66706B] outline-none focus:border-[#173D35]"
+                  className="w-full bg-[#02140d] border border-[#133e2d] rounded-lg pl-8 pr-3 py-1.5 text-xs text-[#eafff3] placeholder-[#6b8e7b] outline-none focus:border-[#2bd598]"
                 />
               </div>
 
               <select
                 value={cameraStatusFilter}
                 onChange={(e) => setCameraStatusFilter(e.target.value as any)}
-                className="bg-white border border-[#DDD6C8] rounded-lg px-3 py-1.5 text-xs text-[#263238] outline-none focus:border-[#173D35]"
+                className="bg-[#02140d] border border-[#133e2d] rounded-lg px-3 py-1.5 text-xs text-[#eafff3] outline-none focus:border-[#2bd598]"
               >
                 <option value="ALL">{bn ? 'সকল স্ট্যাটাস' : 'All Status'}</option>
                 <option value="ONLINE">{bn ? 'লাইভ স্ট্রিম' : 'STREAMING'}</option>
@@ -725,54 +748,52 @@ export const IoTCameraFleetView: React.FC = () => {
               return (
                 <div
                   key={cam.camera_id}
-                  className="bg-[#FFFDF8] border border-[#DDD6C8] hover:border-[#173D35]/50 rounded-2xl p-4 shadow-sm gov-card-hover flex flex-col justify-between transition-all"
+                  className="bg-[#062218] border border-[#133e2d] hover:border-[#2bd598]/45 rounded-2xl p-4 shadow-sm gov-card-hover flex flex-col justify-between transition-all"
                 >
                   <div>
                     {/* Header */}
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
-                        <Camera className={`w-4 h-4 ${isIp ? 'text-[#173D35]' : 'text-[#8c6722]'}`} />
-                        <span className="font-bold text-[#263238] text-xs">{cam.camera_id}</span>
+                        <Camera className={`w-4 h-4 ${isIp ? 'text-[#2bd598]' : 'text-[#facc15]'}`} />
+                        <span className="font-bold text-[#eafff3] text-xs">{cam.camera_id}</span>
                         <span
                           className={`text-[10px] px-2 py-0.5 rounded font-semibold border ${
                             isIp
-                              ? 'bg-[#173D35]/10 text-[#173D35] border-[#173D35]/30'
-                              : 'bg-[#B68A35]/15 text-[#8c6722] border-[#B68A35]/30'
+                              ? 'bg-[#2bd598]/15 text-[#2bd598] border-[#2bd598]/30'
+                              : 'bg-amber-500/15 text-[#facc15] border-amber-400/30'
                           }`}
                         >
                           {isIp ? (bn ? 'আইপি ক্যামেরা' : 'IP Camera') : (bn ? 'অ্যানালগ ডিভিআর' : 'Analog DVR')}
                         </span>
                       </div>
-                      <span className="bg-[#5D7A4E]/15 text-[#3b5330] text-[10px] font-bold px-2 py-0.5 rounded">
+                      <span className="bg-emerald-500/15 text-[#34d399] border border-emerald-400/30 text-[10px] font-bold px-2 py-0.5 rounded">
                         {cam.status === 'STREAMING' ? (bn ? 'লাইভ স্ট্রিম' : 'STREAMING') : (bn ? 'অফলাইন' : 'OFFLINE')}
                       </span>
                     </div>
 
-                    <div className="text-[11px] text-[#66706B] mb-2 font-medium">
-                      <span className="text-[#263238] font-bold">{cam.zone_name || locId}</span>
-                      <span className="text-[#66706B] ml-1.5">({locId})</span>
+                    <div className="text-[11px] text-[#8db29f] mb-2 font-medium">
+                      <span className="text-[#eafff3] font-bold">{cam.zone_name || locId}</span>
+                      <span className="text-[#8db29f] ml-1.5">({locId})</span>
                     </div>
 
-                    {/* Frame Preview with Real Off-Chain Image */}
-                    <div className="h-44 rounded-xl bg-[#263238] border border-[#DDD6C8] mb-3 relative overflow-hidden flex items-center justify-center group">
-                      <img
+                    {/* Frame Preview with Authenticated Lazy Off-Chain Image */}
+                    <div className="h-44 rounded-xl bg-[#041911] border border-[#164a37] mb-3 relative overflow-hidden flex items-center justify-center group">
+                      <AuthenticatedImage
                         src={`/api/v1/cameras/frames/FRM_${locId}_04/image`}
                         alt={cam.camera_id}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                        }}
+                        unavailableLabel={bn ? 'ফ্রেম পাওয়া যায়নি' : 'Frame unavailable'}
                       />
-                      <div className="absolute top-2 left-2 bg-black/80 px-2 py-0.5 rounded text-[10px] font-mono text-[#FFFDF8] border border-white/20 flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#5D7A4E] animate-gentle-pulse" />
+                      <div className="pointer-events-none absolute top-2 left-2 bg-black/80 px-2 py-0.5 rounded text-[10px] font-mono text-[#eafff3] border border-white/15 flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#2bd598] animate-gentle-pulse" />
                         <span>{bn ? 'এআই বিশ্লেষণ • ২৫ FPS' : 'CV Active • 25 FPS'}</span>
                       </div>
-                      <div className="absolute top-2 right-2 bg-black/80 px-2 py-0.5 rounded text-[10px] font-mono text-[#5D7A4E] border border-[#5D7A4E]/40 font-bold">
+                      <div className="pointer-events-none absolute top-2 right-2 bg-black/80 px-2 py-0.5 rounded text-[10px] font-mono text-[#2bd598] border border-[#2bd598]/40 font-bold">
                         {bn ? `লাইভ WLS: ${cam.latest_wls_depth_cm ?? 0.0} সেমি` : `Live WLS: ${cam.latest_wls_depth_cm ?? 0.0} cm`}
                       </div>
-                      <div className="absolute bottom-2 left-2 right-2 flex justify-between text-[10px] bg-black/85 backdrop-blur-sm px-2.5 py-1 rounded-lg border border-black/30">
-                        <span className="text-[#DDD6C8]">{bn ? 'লাইভ নিশ্চিতকরণ' : 'Live Corroboration'}</span>
-                        <span className="text-[#5D7A4E] font-bold flex items-center gap-1">
+                      <div className="pointer-events-none absolute bottom-2 left-2 right-2 flex justify-between text-[10px] bg-black/85 backdrop-blur-sm px-2.5 py-1 rounded-lg border border-white/10">
+                        <span className="text-[#cfe6d8]">{bn ? 'লাইভ নিশ্চিতকরণ' : 'Live Corroboration'}</span>
+                        <span className="text-[#34d399] font-bold flex items-center gap-1">
                           <ShieldCheck className="w-3 h-3" /> {bn ? 'অক্ষত' : 'Intact'}
                         </span>
                       </div>
@@ -782,60 +803,60 @@ export const IoTCameraFleetView: React.FC = () => {
                     {(() => {
                       const wlsDepth = typeof cam.latest_wls_depth_cm === 'number' ? cam.latest_wls_depth_cm : Number(cam.latest_wls_depth_cm) || 0;
                       let visualDepthText = bn ? 'শুকনো / নিরাপদ (<৫ সেমি)' : 'Clear / Dry (<5cm)';
-                      let visualDepthColor = 'text-[#5D7A4E]';
+                      let visualDepthColor = 'text-[#34d399]';
                       let debrisRiskText = bn ? 'ঝুঁকি নেই' : 'None Detected';
-                      let debrisColor = 'text-[#5D7A4E]';
+                      let debrisColor = 'text-[#34d399]';
                       let drainBlockageText = bn ? 'স্বাভাবিক প্রবাহ' : 'Clear Flow';
-                      let blockageColor = 'text-[#5D7A4E]';
+                      let blockageColor = 'text-[#34d399]';
                       let fusionText = bn ? 'স্বাভাবিক (৯৮% আস্থা)' : 'Corroborated (98% Conf)';
 
                       if (wlsDepth >= 35) {
                         visualDepthText = bn ? 'কোমর সমান (>৩৫ সেমি)' : 'Waist (>35cm)';
-                        visualDepthColor = 'text-[#B85042]';
+                        visualDepthColor = 'text-[#f87171]';
                         debrisRiskText = bn ? 'উচ্চ বর্জ্য ঝুঁকি' : 'High Hazard';
-                        debrisColor = 'text-[#B85042]';
+                        debrisColor = 'text-[#f87171]';
                         drainBlockageText = bn ? 'গুরুতর ব্লকেজ' : 'Severe Blockage';
-                        blockageColor = 'text-[#B85042]';
+                        blockageColor = 'text-[#f87171]';
                         fusionText = bn ? 'নিশ্চিতকৃত (৯৬% আস্থা)' : 'Corroborated (96% Conf)';
                       } else if (wlsDepth >= 15) {
                         visualDepthText = bn ? 'হাঁটু সমান (১৫–৩৫ সেমি)' : 'Knee (15–35cm)';
-                        visualDepthColor = 'text-[#C96B35]';
+                        visualDepthColor = 'text-[#fb923c]';
                         debrisRiskText = bn ? 'শনাক্ত হয়েছে' : 'Detected';
-                        debrisColor = 'text-[#8c6722]';
+                        debrisColor = 'text-[#facc15]';
                         drainBlockageText = bn ? 'ইনলেট আংশিক বন্ধ' : 'Inlet Clogged';
-                        blockageColor = 'text-[#C96B35]';
+                        blockageColor = 'text-[#fb923c]';
                         fusionText = bn ? 'নিশ্চিতকৃত (৯৩% আস্থা)' : 'Corroborated (93% Conf)';
                       } else if (wlsDepth >= 5) {
                         visualDepthText = bn ? 'গোড়ালি সমান (৫–১৫ সেমি)' : 'Ankle (5–15cm)';
-                        visualDepthColor = 'text-[#B68A35]';
+                        visualDepthColor = 'text-[#facc15]';
                         debrisRiskText = bn ? 'স্বল্প ঝুঁকি' : 'Low Risk';
-                        debrisColor = 'text-[#66706B]';
+                        debrisColor = 'text-[#8db29f]';
                         drainBlockageText = bn ? 'আংশিক প্রবাহ' : 'Partial Flow';
-                        blockageColor = 'text-[#B68A35]';
+                        blockageColor = 'text-[#facc15]';
                         fusionText = bn ? 'নিরীক্ষণাধীন (৮৯% আস্থা)' : 'Cross-checking (89% Conf)';
                       }
 
                       return (
-                        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs bg-[#F5F0E6] p-2.5 rounded-xl border border-[#DDD6C8] mb-3">
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs bg-[#041911] p-2.5 rounded-xl border border-[#133e2d] mb-3">
                           <div className="flex justify-between">
-                            <span className="text-[#66706B]">{bn ? 'দৃশ্যমান গভীরতা' : 'Visual Depth'}</span>
+                            <span className="text-[#8db29f]">{bn ? 'দৃশ্যমান গভীরতা' : 'Visual Depth'}</span>
                             <span className={`font-mono font-bold ${visualDepthColor}`}>{visualDepthText}</span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-[#66706B]">{bn ? 'WLS সেন্সর' : 'WLS Sensor'}</span>
-                            <span className="font-mono font-bold text-[#263238]">{wlsDepth.toFixed(1)} {bn ? 'সেমি' : 'cm'}</span>
+                            <span className="text-[#8db29f]">{bn ? 'WLS সেন্সর' : 'WLS Sensor'}</span>
+                            <span className="font-mono font-bold text-[#eafff3]">{wlsDepth.toFixed(1)} {bn ? 'সেমি' : 'cm'}</span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-[#66706B]">{bn ? 'বর্জ্য ঝুঁকি' : 'Debris Risk'}</span>
+                            <span className="text-[#8db29f]">{bn ? 'বর্জ্য ঝুঁকি' : 'Debris Risk'}</span>
                             <span className={`font-mono font-bold ${debrisColor}`}>{debrisRiskText}</span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-[#66706B]">{bn ? 'ড্রেন ব্লকেজ' : 'Drain Blockage'}</span>
+                            <span className="text-[#8db29f]">{bn ? 'ড্রেন ব্লকেজ' : 'Drain Blockage'}</span>
                             <span className={`font-mono font-bold ${blockageColor}`}>{drainBlockageText}</span>
                           </div>
-                          <div className="flex justify-between col-span-2 pt-1 border-t border-[#DDD6C8]">
-                            <span className="text-[#66706B]">{bn ? 'মাল্টি-মোডাল ফিউশন' : 'Multi-Modal Fusion'}</span>
-                            <span className="font-semibold text-[#5D7A4E] flex items-center gap-1">
+                          <div className="flex justify-between col-span-2 pt-1 border-t border-[#133e2d]">
+                            <span className="text-[#8db29f]">{bn ? 'মাল্টি-মোডাল ফিউশন' : 'Multi-Modal Fusion'}</span>
+                            <span className="font-semibold text-[#34d399] flex items-center gap-1">
                               <CheckCircle2 className="w-3 h-3" /> {fusionText}
                             </span>
                           </div>
@@ -851,17 +872,17 @@ export const IoTCameraFleetView: React.FC = () => {
                         setInspectingCamera(cam);
                         setInspectingFrameIdx(4);
                       }}
-                      className="w-full py-2 px-3 rounded-xl bg-[#173D35] hover:bg-[#24574C] text-[#FFFDF8] border border-[#173D35] text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-xs"
+                      className="w-full py-2 px-3 rounded-xl bg-[#0b4b34] hover:bg-[#106647] text-[#eafff3] border border-[#2bd598]/40 text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer"
                     >
-                      <Eye className="w-3.5 h-3.5" />
+                      <Eye className="w-3.5 h-3.5 text-[#2bd598]" />
                       <span>{bn ? 'ফ্রেম ও এআই মাস্ক পরিদর্শন' : 'Inspect Frame & AI Masks (ফ্রেম ও মাস্ক)'}</span>
                     </button>
 
-                    <div className="pt-2 border-t border-[#DDD6C8] flex items-center justify-between text-[10px] text-[#66706B]">
-                      <span className="flex items-center gap-1 text-[#5D7A4E] font-medium">
+                    <div className="pt-2 border-t border-[#133e2d] flex items-center justify-between text-[10px] text-[#8db29f]">
+                      <span className="flex items-center gap-1 text-[#34d399] font-medium">
                         <Lock className="w-3 h-3" /> {bn ? 'কাঁচা মিডিয়া অফ-চেইন' : 'Raw Media Off-chain'}
                       </span>
-                      <span className="font-mono text-[#66706B]">{bn ? 'SHA-256 লেজারভুক্ত' : 'SHA-256 Ledgered'}</span>
+                      <span className="font-mono text-[#8db29f]">{bn ? 'SHA-256 লেজারভুক্ত' : 'SHA-256 Ledgered'}</span>
                     </div>
                   </div>
                 </div>
@@ -871,27 +892,27 @@ export const IoTCameraFleetView: React.FC = () => {
 
           {/* Interactive Frame & Segmentation Masks Inspector Modal */}
           {inspectingCamera && (
-            <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 overflow-y-auto">
-              <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-2xl w-full max-w-5xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-[#263238]">
+            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 overflow-y-auto">
+              <div className="bg-[#062218] border border-[#133e2d] rounded-2xl w-full max-w-5xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-[#eafff3]">
                 {/* Modal Header */}
-                <div className="p-4 border-b border-[#DDD6C8] bg-[#F5F0E6] flex items-center justify-between">
+                <div className="p-4 border-b border-[#133e2d] bg-[#041911] flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <Camera className="w-5 h-5 text-[#173D35]" />
+                    <Camera className="w-5 h-5 text-[#2bd598]" />
                     <div>
-                      <h4 className="text-sm font-bold text-[#263238] flex items-center gap-2">
+                      <h4 className="text-sm font-bold text-[#eafff3] flex items-center gap-2">
                         <span>{bn ? `ক্যামেরা এআই ভিশন ইন্সপেক্টর — ${inspectingCamera.camera_id}` : `Camera AI Vision Inspector — ${inspectingCamera.camera_id}`}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-[#173D35]/10 text-[#173D35] border border-[#173D35]/20 font-mono font-semibold">
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-[#2bd598]/15 text-[#2bd598] border border-[#2bd598]/30 font-mono font-semibold">
                           {inspectingCamera.zone_name} ({inspectingCamera.location_id})
                         </span>
                       </h4>
-                      <p className="text-[11px] text-[#66706B]">
+                      <p className="text-[11px] text-[#8db29f]">
                         {bn ? 'ঢাকা মিউনিসিপ্যাল সিসিটিভি স্ট্রিম • লোকাল YOLO সেগমেন্টেশন • হ্যাশ-চেইন্ড প্রমাণ' : 'Dhaka Municipal CCTV Stream • Local YOLO Segmentation • Hash-Chained Evidence'}
                       </p>
                     </div>
                   </div>
                   <button
                     onClick={() => setInspectingCamera(null)}
-                    className="p-1.5 rounded-lg bg-white border border-[#DDD6C8] text-[#66706B] hover:text-[#263238] transition"
+                    className="p-1.5 rounded-lg bg-[#062218] border border-[#133e2d] text-[#8db29f] hover:text-[#eafff3] transition cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -899,9 +920,9 @@ export const IoTCameraFleetView: React.FC = () => {
 
                 <div className="p-4 md:p-6 overflow-y-auto space-y-4">
                   {/* Scenario Frame Selector Pills */}
-                  <div className="bg-[#F5F0E6] border border-[#DDD6C8] p-2.5 rounded-xl flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs text-[#66706B] font-semibold">{bn ? 'টেস্ট দৃশ্যপট ফ্রেম নির্বাচন করুন:' : 'Select Test Scenario Frame:'}</span>
-                    <div className="flex items-center gap-1.5">
+                  <div className="bg-[#041911] border border-[#133e2d] p-2.5 rounded-xl flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs text-[#8db29f] font-semibold">{bn ? 'টেস্ট দৃশ্যপট ফ্রেম নির্বাচন করুন:' : 'Select Test Scenario Frame:'}</span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       {[
                         { idx: 0, label: bn ? 'FRM ০০: শুকনো রাস্তা (০ সেমি)' : 'FRM 00: Dry Road (0cm)' },
                         { idx: 2, label: bn ? 'FRM ০২: অগভীর নালা (৫ সেমি)' : 'FRM 02: Shallow Gutter (5cm)' },
@@ -912,10 +933,10 @@ export const IoTCameraFleetView: React.FC = () => {
                         <button
                           key={item.idx}
                           onClick={() => setInspectingFrameIdx(item.idx)}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
                             inspectingFrameIdx === item.idx
-                              ? 'bg-[#173D35] text-[#FFFDF8] shadow-sm'
-                              : 'bg-white text-[#66706B] hover:text-[#263238] border border-[#DDD6C8]'
+                              ? 'bg-[#0b4b34] text-[#eafff3] border border-[#2bd598]/40 shadow-sm'
+                              : 'bg-[#02140d] text-[#8db29f] hover:text-[#eafff3] border border-[#133e2d]'
                           }`}
                         >
                           {item.label}
@@ -928,16 +949,18 @@ export const IoTCameraFleetView: React.FC = () => {
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                     {/* Left: 640x640 Interactive Frame Canvas with Translucent Segmentation Masks */}
                     <div className="lg:col-span-7 flex flex-col space-y-2">
-                      <div className="relative w-full aspect-square rounded-2xl bg-black border border-[#DDD6C8] overflow-hidden shadow-xl">
-                        <img
+                      <div className="relative w-full aspect-square rounded-2xl bg-[#041911] border border-[#164a37] overflow-hidden shadow-xl">
+                        <AuthenticatedImage
                           src={`/api/v1/cameras/frames/FRM_${inspectingCamera.location_id}_${String(inspectingFrameIdx).padStart(2, '0')}/image`}
                           alt="CCTV Frame"
+                          eager
                           className="w-full h-full object-cover"
+                          unavailableLabel={bn ? 'ক্যামেরা ফ্রেম লোড করা যায়নি' : 'Camera frame unavailable'}
                         />
 
                         {isAnalyzing && (
-                          <div className="absolute inset-0 bg-[#263238]/70 backdrop-blur-xs flex flex-col items-center justify-center gap-2 text-[#FFFDF8] z-10">
-                            <RefreshCw className="w-6 h-6 animate-spin text-[#B68A35]" />
+                          <div className="absolute inset-0 bg-[#02140d]/75 backdrop-blur-xs flex flex-col items-center justify-center gap-2 text-[#eafff3] z-10">
+                            <RefreshCw className="w-6 h-6 animate-spin text-[#2bd598]" />
                             <span className="text-xs font-semibold">{bn ? 'এজ YOLO ইনফারেন্স চলছে...' : 'Running Edge YOLO Inference...'}</span>
                           </div>
                         )}
@@ -978,9 +1001,9 @@ export const IoTCameraFleetView: React.FC = () => {
                         <div className="absolute top-3 left-3 bg-black/85 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/20 flex items-center gap-2">
                           <button
                             onClick={() => setShowMasks(!showMasks)}
-                            className="flex items-center gap-1.5 text-xs font-semibold text-[#FFFDF8] hover:text-[#B68A35]"
+                            className="flex items-center gap-1.5 text-xs font-semibold text-[#eafff3] hover:text-[#2bd598] cursor-pointer"
                           >
-                            <Layers className="w-3.5 h-3.5 text-[#B68A35]" />
+                            <Layers className="w-3.5 h-3.5 text-[#2bd598]" />
                             <span>{showMasks ? (bn ? 'মাস্ক লুকান' : 'Hide Masks') : (bn ? 'মাস্ক প্রদর্শন' : 'Show Masks')}</span>
                           </button>
                         </div>
@@ -1004,23 +1027,23 @@ export const IoTCameraFleetView: React.FC = () => {
                               <span className="w-2.5 h-2.5 rounded-sm bg-[#fb923c]" /> {bn ? 'ইনলেট বন্ধ' : 'Inlet Blockage'}
                             </span>
                           </div>
-                          <span className="text-[#DDD6C8] font-mono">
+                          <span className="text-[#8db29f] font-mono">
                             {bn ? 'লেটেন্সি:' : 'Latency:'} {frameAnalysis?.vision_inference?.inference_latency_ms ?? 34}ms
                           </span>
                         </div>
                       </div>
 
                       {frameData && (
-                        <div className="bg-[#F5F0E6] border border-[#DDD6C8] px-3 py-2 rounded-xl text-[11px] text-[#66706B] flex flex-wrap items-center justify-between gap-2">
+                        <div className="bg-[#041911] border border-[#133e2d] px-3 py-2 rounded-xl text-[11px] text-[#8db29f] flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <span className="text-[#66706B] font-semibold">{bn ? 'অবস্থা:' : 'Condition:'}</span>{' '}
-                            <span className="text-[#263238] capitalize font-medium">{frameData.weather ?? 'Normal'} • {frameData.lighting ?? 'Daylight'}</span>
+                            <span className="text-[#8db29f] font-semibold">{bn ? 'অবস্থা:' : 'Condition:'}</span>{' '}
+                            <span className="text-[#eafff3] capitalize font-medium">{frameData.weather ?? 'Normal'} • {frameData.lighting ?? 'Daylight'}</span>
                           </div>
                           <div>
-                            <span className="text-[#66706B] font-semibold">{bn ? 'টার্গেট ব্যান্ড:' : 'Target Band:'}</span>{' '}
-                            <span className="text-[#173D35] font-mono font-medium">{frameData.expected_depth_band ?? 'shallow'} ({frameData.expected_wls_depth_range ?? '0-15cm'})</span>
+                            <span className="text-[#8db29f] font-semibold">{bn ? 'টার্গেট ব্যান্ড:' : 'Target Band:'}</span>{' '}
+                            <span className="text-[#2bd598] font-mono font-medium">{frameData.expected_depth_band ?? 'shallow'} ({frameData.expected_wls_depth_range ?? '0-15cm'})</span>
                           </div>
-                          <div className="text-[10px] text-[#8c6722] font-mono font-bold bg-[#B68A35]/15 px-2 py-0.5 rounded border border-[#B68A35]/30">
+                          <div className="text-[10px] text-[#facc15] font-mono font-bold bg-amber-500/15 px-2 py-0.5 rounded border border-amber-400/30">
                             {bn ? 'সিমুলেশন বেঞ্চমার্ক' : 'SIM BENCHMARK'}
                           </div>
                         </div>
@@ -1030,17 +1053,17 @@ export const IoTCameraFleetView: React.FC = () => {
                     {/* Right: Multi-Modal Sensor-Vision Fusion & Blockchain Evidence Card */}
                     <div className="lg:col-span-5 space-y-4">
                       {/* 1. Multi-Modal Fusion Engine Card */}
-                      <div className="bg-white border border-[#DDD6C8] rounded-2xl p-4 shadow-sm space-y-3">
-                        <div className="flex items-center justify-between border-b border-[#DDD6C8] pb-2">
-                          <span className="text-xs font-bold text-[#263238] flex items-center gap-1.5">
-                            <Zap className="w-4 h-4 text-[#173D35]" />
+                      <div className="bg-[#041911] border border-[#133e2d] rounded-2xl p-4 shadow-sm space-y-3">
+                        <div className="flex items-center justify-between border-b border-[#133e2d] pb-2">
+                          <span className="text-xs font-bold text-[#eafff3] flex items-center gap-1.5">
+                            <Zap className="w-4 h-4 text-[#2bd598]" />
                             <span>{bn ? 'সেন্সর-ভিশন ফিউশন ফলাফল' : 'Sensor-Vision Fusion Result'}</span>
                           </span>
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                               frameAnalysis?.sensor_vision_fusion?.fusion_status === 'CORROBORATED'
-                                ? 'bg-[#5D7A4E]/15 text-[#5D7A4E] border border-[#5D7A4E]/30'
-                                : 'bg-[#B68A35]/15 text-[#8c6722] border border-[#B68A35]/30'
+                                ? 'bg-emerald-500/15 text-[#34d399] border border-emerald-400/30'
+                                : 'bg-amber-500/15 text-[#facc15] border border-amber-400/30'
                             }`}
                           >
                             {frameAnalysis?.sensor_vision_fusion?.fusion_status === 'CORROBORATED' ? (bn ? 'নিশ্চিতকৃত' : 'CORROBORATED') : (frameAnalysis?.sensor_vision_fusion?.fusion_status ?? (bn ? 'নিশ্চিতকৃত' : 'CORROBORATED'))}
@@ -1048,15 +1071,15 @@ export const IoTCameraFleetView: React.FC = () => {
                         </div>
 
                         <div className="grid grid-cols-2 gap-3 text-xs">
-                          <div className="bg-[#F5F0E6] p-2.5 rounded-xl border border-[#DDD6C8]">
-                            <span className="text-[10px] text-[#66706B] block mb-1 font-semibold">{bn ? 'দৃশ্যমান গভীরতা ব্যান্ড' : 'Visual Depth Band'}</span>
-                            <span className="font-mono font-bold text-[#B68A35] capitalize text-sm">
+                          <div className="bg-[#062218] p-2.5 rounded-xl border border-[#133e2d]">
+                            <span className="text-[10px] text-[#8db29f] block mb-1 font-semibold">{bn ? 'দৃশ্যমান গভীরতা ব্যান্ড' : 'Visual Depth Band'}</span>
+                            <span className="font-mono font-bold text-[#facc15] capitalize text-sm">
                               {frameAnalysis?.vision_inference?.estimated_depth_band ?? 'knee'}
                             </span>
                           </div>
-                          <div className="bg-[#F5F0E6] p-2.5 rounded-xl border border-[#DDD6C8]">
-                            <span className="text-[10px] text-[#66706B] block mb-1 font-semibold">{bn ? 'ভৌত WLS সেন্সর' : 'Physical WLS Sensor'}</span>
-                            <span className="font-mono font-bold text-[#263238] text-sm">
+                          <div className="bg-[#062218] p-2.5 rounded-xl border border-[#133e2d]">
+                            <span className="text-[10px] text-[#8db29f] block mb-1 font-semibold">{bn ? 'ভৌত WLS সেন্সর' : 'Physical WLS Sensor'}</span>
+                            <span className="font-mono font-bold text-[#eafff3] text-sm">
                               {typeof frameAnalysis?.sensor_vision_fusion?.modalities?.wls_sensor?.water_depth_cm === 'number'
                                 ? frameAnalysis.sensor_vision_fusion.modalities.wls_sensor.water_depth_cm
                                 : typeof inspectingCamera.latest_wls_depth_cm === 'number'
@@ -1067,40 +1090,40 @@ export const IoTCameraFleetView: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="space-y-1.5 text-xs text-[#263238]">
+                        <div className="space-y-1.5 text-xs text-[#eafff3]">
                           <div className="flex justify-between">
-                            <span className="text-[#66706B]">{bn ? 'ডায়নামিক আস্থা' : 'Dynamic Confidence'}</span>
-                            <span className="font-bold text-[#173D35] font-mono">
+                            <span className="text-[#8db29f]">{bn ? 'ডায়নামিক আস্থা' : 'Dynamic Confidence'}</span>
+                            <span className="font-bold text-[#2bd598] font-mono">
                               {frameAnalysis?.sensor_vision_fusion?.fused_confidence != null
                                 ? `${Math.round(frameAnalysis.sensor_vision_fusion.fused_confidence * 100)}%`
                                 : 'N/A'}
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-[#66706B]">{bn ? 'পানি কভারেজ অনুপাত' : 'Water Coverage Ratio'}</span>
-                            <span className="font-mono text-[#263238] font-bold">
+                            <span className="text-[#8db29f]">{bn ? 'পানি কভারেজ অনুপাত' : 'Water Coverage Ratio'}</span>
+                            <span className="font-mono text-[#eafff3] font-bold">
                               {frameAnalysis?.vision_inference?.water_surface_coverage_ratio != null
                                 ? `${Math.round(frameAnalysis.vision_inference.water_surface_coverage_ratio * 100)}%`
                                 : '0%'}
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-[#66706B]">{bn ? 'বর্জ্য ঝুঁকি' : 'Debris Hazard'}</span>
+                            <span className="text-[#8db29f]">{bn ? 'বর্জ্য ঝুঁকি' : 'Debris Hazard'}</span>
                             <span
                               className={`font-semibold ${
-                                frameAnalysis?.vision_inference?.debris_detected ? 'text-[#8c6722]' : 'text-[#66706B]'
+                                frameAnalysis?.vision_inference?.debris_detected ? 'text-[#facc15]' : 'text-[#8db29f]'
                               }`}
                             >
                               {frameAnalysis?.vision_inference?.debris_detected ? (bn ? 'শনাক্ত (ঝুঁকি)' : 'Detected (Hazard)') : (bn ? 'নেই' : 'None')}
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-[#66706B]">{bn ? 'ড্রেন ইনলেট ব্লকেজ' : 'Drain Inlet Clogging'}</span>
+                            <span className="text-[#8db29f]">{bn ? 'ড্রেন ইনলেট ব্লকেজ' : 'Drain Inlet Clogging'}</span>
                             <span
                               className={`font-semibold ${
                                 frameAnalysis?.vision_inference?.drain_inlet_blockage_detected
-                                  ? 'text-[#C96B35]'
-                                  : 'text-[#66706B]'
+                                  ? 'text-[#fb923c]'
+                                  : 'text-[#8db29f]'
                               }`}
                             >
                               {frameAnalysis?.vision_inference?.drain_inlet_blockage_detected
@@ -1109,12 +1132,12 @@ export const IoTCameraFleetView: React.FC = () => {
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-[#66706B]">{bn ? 'রাস্তায় প্রতিবন্ধকতা' : 'Road Obstruction'}</span>
+                            <span className="text-[#8db29f]">{bn ? 'রাস্তায় প্রতিবন্ধকতা' : 'Road Obstruction'}</span>
                             <span
                               className={`font-semibold ${
                                 frameAnalysis?.vision_inference?.road_obstruction_detected
-                                  ? 'text-[#B85042]'
-                                  : 'text-[#66706B]'
+                                  ? 'text-[#f87171]'
+                                  : 'text-[#8db29f]'
                               }`}
                             >
                               {frameAnalysis?.vision_inference?.road_obstruction_detected
@@ -1126,33 +1149,33 @@ export const IoTCameraFleetView: React.FC = () => {
                       </div>
 
                       {/* 2. Blockchain Evidence Integrity Card */}
-                      <div className="bg-white border border-[#DDD6C8] rounded-2xl p-4 shadow-sm space-y-3">
-                        <div className="flex items-center justify-between border-b border-[#DDD6C8] pb-2">
-                          <span className="text-xs font-bold text-[#263238] flex items-center gap-1.5">
-                            <ShieldCheck className="w-4 h-4 text-[#5D7A4E]" />
+                      <div className="bg-[#041911] border border-[#133e2d] rounded-2xl p-4 shadow-sm space-y-3">
+                        <div className="flex items-center justify-between border-b border-[#133e2d] pb-2">
+                          <span className="text-xs font-bold text-[#eafff3] flex items-center gap-1.5">
+                            <ShieldCheck className="w-4 h-4 text-[#34d399]" />
                             <span>{bn ? 'টেম্পার-প্রুফ প্রমাণ রেজিস্ট্রি' : 'Tamper-Evident Evidence Registry'}</span>
                           </span>
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                               evidenceStatus?.verified || evidenceStatus?.status === 'VERIFIED'
-                                ? 'bg-[#5D7A4E]/15 text-[#5D7A4E]'
-                                : 'bg-[#B85042]/15 text-[#B85042]'
+                                ? 'bg-emerald-500/15 text-[#34d399]'
+                                : 'bg-red-500/15 text-[#f87171]'
                             }`}
                           >
                             {evidenceStatus?.verified || evidenceStatus?.status === 'VERIFIED' ? (bn ? 'যাচাইকৃত (অক্ষত)' : 'VERIFIED') : (bn ? 'সতর্কতা' : (evidenceStatus?.status ?? 'VERIFIED'))}
                           </span>
                         </div>
 
-                        <div className="space-y-1.5 text-xs text-[#263238] font-mono text-[11px]">
+                        <div className="space-y-1.5 text-xs text-[#eafff3] font-mono text-[11px]">
                           <div>
-                            <span className="text-[#66706B] block text-[10px] font-sans font-semibold">{bn ? 'ইমেজ SHA-256 (অফ-চেইন):' : 'IMAGE SHA-256 (OFF-CHAIN):'}</span>
-                            <span className="text-[#263238] break-all font-semibold">
+                            <span className="text-[#8db29f] block text-[10px] font-sans font-semibold">{bn ? 'ইমেজ SHA-256 (অফ-চেইন):' : 'IMAGE SHA-256 (OFF-CHAIN):'}</span>
+                            <span className="text-[#cbe4d6] break-all font-semibold">
                               {frameAnalysis?.evidence_integrity?.image_sha256 || '1da5cdffd20a45208add38383913a2c2...'}
                             </span>
                           </div>
                           <div>
-                            <span className="text-[#66706B] block text-[10px] font-sans font-semibold">{bn ? 'লেবেল SHA-256 (COCO/YOLO):' : 'LABELS SHA-256 (COCO/YOLO):'}</span>
-                            <span className="text-[#263238] break-all font-semibold">
+                            <span className="text-[#8db29f] block text-[10px] font-sans font-semibold">{bn ? 'লেবেল SHA-256 (COCO/YOLO):' : 'LABELS SHA-256 (COCO/YOLO):'}</span>
+                            <span className="text-[#cbe4d6] break-all font-semibold">
                               {frameAnalysis?.evidence_integrity?.annotation_sha256 || '06a19acd1da3e69b0f7032ecff504...'}
                             </span>
                           </div>
@@ -1165,7 +1188,7 @@ export const IoTCameraFleetView: React.FC = () => {
                             )
                           }
                           disabled={isVerifyingEvidence}
-                          className="w-full py-2 px-3 rounded-xl bg-[#173D35] hover:bg-[#24574C] text-[#FFFDF8] text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-xs"
+                          className="w-full py-2 px-3 rounded-xl bg-[#0b4b34] hover:bg-[#106647] text-[#eafff3] border border-[#2bd598]/40 text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer"
                         >
                           <RefreshCw className={`w-3.5 h-3.5 ${isVerifyingEvidence ? 'animate-spin' : ''}`} />
                           <span>{bn ? 'ব্লকচেইন ক্রিপ্টোগ্রাফিক হ্যাশ যাচাই করুন' : 'Verify Blockchain Cryptographic Hash'}</span>
@@ -1173,12 +1196,12 @@ export const IoTCameraFleetView: React.FC = () => {
                       </div>
 
                       {/* 3. Deterministic Safety & Dispatch Interlock */}
-                      <div className="bg-[#B68A35]/15 border border-[#B68A35]/30 rounded-2xl p-3.5 space-y-2 text-xs">
-                        <div className="flex items-center gap-1.5 text-[#8c6722] font-bold">
+                      <div className="bg-amber-500/15 border border-amber-400/35 rounded-2xl p-3.5 space-y-2 text-xs">
+                        <div className="flex items-center gap-1.5 text-[#facc15] font-bold">
                           <AlertTriangle className="w-4 h-4 shrink-0" />
                           <span>{bn ? 'ডিটারমিনিস্টিক সেফটি ইন্টারলক' : 'Deterministic Safety Interlock'}</span>
                         </div>
-                        <p className="text-[11px] text-[#66706B] leading-relaxed">
+                        <p className="text-[11px] text-[#cbe4d6] leading-relaxed">
                           {bn
                             ? 'এআই ভিশন আউটপুট শুধুমাত্র সিদ্ধান্ত গ্রহণের সহায়ক সুপারিশ। মোটর চালাতে অপারেটরের ডিজিটাল স্বাক্ষর এবং ১২টি ডিটারমিনিস্টিক সেফটি গেট মূল্যায়ন বাধ্যতামূলক।'
                             : 'AI vision outputs are decision-support recommendations only. Motors require signed human operator authorization and 12 deterministic safety gate evaluations.'}
@@ -1197,53 +1220,53 @@ export const IoTCameraFleetView: React.FC = () => {
       {activeSubTab === 'health' && (
         <div className="p-4 md:p-6 max-w-7xl mx-auto w-full space-y-4">
           <div>
-            <h3 className="text-base font-bold text-[#263238]">{bn ? 'ডাটা হেলথ ও সিস্টেম সততা' : 'Data Health'}</h3>
-            <p className="text-xs text-[#66706B]">{bn ? 'আঞ্চলিক ডাটা মান, অসঙ্গতি, পূর্বাভাস ঝুঁকি, ক্যাডেন্স ও অফলাইন রিপ্লে' : 'Regional Data Quality, Anomalies, Forecast Risk, Cadence & Offline Replay'}</p>
+            <h3 className="text-base font-bold text-[#eafff3]">{bn ? 'ডাটা হেলথ ও সিস্টেম সততা' : 'Data Health'}</h3>
+            <p className="text-xs text-[#8db29f]">{bn ? 'আঞ্চলিক ডাটা মান, অসঙ্গতি, পূর্বাভাস ঝুঁকি, ক্যাডেন্স ও অফলাইন রিপ্লে' : 'Regional Data Quality, Anomalies, Forecast Risk, Cadence & Offline Replay'}</p>
           </div>
 
           {/* 6 KPI Cards - Derived Dynamically from Telemetry */}
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-            <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#66706B] block mb-1 font-semibold">{bn ? 'ডাটা কোয়ালিটি' : 'Data Quality'}</span>
-              <div className="text-sm font-bold text-[#5D7A4E] font-mono">{dataHealthMetrics.qualityScore} &plusmn; 0.02</div>
+            <div className="bg-[#062218] border border-[#133e2d] rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#8db29f] block mb-1 font-semibold">{bn ? 'ডাটা কোয়ালিটি' : 'Data Quality'}</span>
+              <div className="text-sm font-bold text-[#34d399] font-mono">{dataHealthMetrics.qualityScore} &plusmn; 0.02</div>
             </div>
-            <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#66706B] block mb-1 font-semibold">{bn ? 'নেটওয়ার্ক কভারেজ' : 'Coverage'}</span>
-              <div className="text-sm font-bold text-[#263238] font-mono">{dataHealthMetrics.coverage}% ({dataHealthMetrics.online}/{dataHealthMetrics.total})</div>
+            <div className="bg-[#062218] border border-[#133e2d] rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#8db29f] block mb-1 font-semibold">{bn ? 'নেটওয়ার্ক কভারেজ' : 'Coverage'}</span>
+              <div className="text-sm font-bold text-[#eafff3] font-mono">{dataHealthMetrics.coverage}% ({dataHealthMetrics.online}/{dataHealthMetrics.total})</div>
             </div>
-            <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#66706B] block mb-1 font-semibold">{bn ? 'গড় অনিশ্চয়তা' : 'Uncertainty (Avg.)'}</span>
-              <div className="text-sm font-bold text-[#B68A35] font-mono">{dataHealthMetrics.avgUncertainty} (&uarr;)</div>
+            <div className="bg-[#062218] border border-[#133e2d] rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#8db29f] block mb-1 font-semibold">{bn ? 'গড় অনিশ্চয়তা' : 'Uncertainty (Avg.)'}</span>
+              <div className="text-sm font-bold text-[#facc15] font-mono">{dataHealthMetrics.avgUncertainty} (&uarr;)</div>
             </div>
-            <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#66706B] block mb-1 font-semibold">{bn ? 'অসঙ্গতি ঘটনা (২৪ ঘণ্টা)' : 'Anomaly Events (24h)'}</span>
-              <div className="text-[11px] font-bold text-[#263238]">S:{dataHealthMetrics.warning + 2} D:{dataHealthMetrics.offline + 1} St:2 M:1</div>
+            <div className="bg-[#062218] border border-[#133e2d] rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#8db29f] block mb-1 font-semibold">{bn ? 'অসঙ্গতি ঘটনা (২৪ ঘণ্টা)' : 'Anomaly Events (24h)'}</span>
+              <div className="text-[11px] font-bold text-[#eafff3]">S:{dataHealthMetrics.warning + 2} D:{dataHealthMetrics.offline + 1} St:2 M:1</div>
             </div>
-            <div className="bg-[#FFFDF8] border border-[#B85042]/40 rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#B85042] block mb-1 font-semibold">{bn ? 'বৃষ্টিপাতের ঝুঁকি' : 'Forecast Risk (24h)'}</span>
-              <div className="text-xs font-bold text-[#B85042]">{bn ? 'উচ্চ (৭০–৯০ মিমি)' : 'High (70–90 mm)'}</div>
+            <div className="bg-[#062218] border border-red-400/35 rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#f87171] block mb-1 font-semibold">{bn ? 'বৃষ্টিপাতের ঝুঁকি' : 'Forecast Risk (24h)'}</span>
+              <div className="text-xs font-bold text-[#f87171]">{bn ? 'উচ্চ (৭০–৯০ মিমি)' : 'High (70–90 mm)'}</div>
             </div>
-            <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-xl p-3 shadow-xs gov-card-hover">
-              <span className="text-[10px] text-[#173D35] block mb-1 font-semibold">{bn ? 'পোলিং ক্যাডেন্স' : 'Polling Cadence'}</span>
-              <div className="text-xs font-bold text-[#173D35]">{bn ? 'অ্যাডাপটিভ (৫-মোড)' : 'Adaptive (5-Mode)'}</div>
+            <div className="bg-[#062218] border border-[#133e2d] rounded-xl p-3 shadow-xs gov-card-hover">
+              <span className="text-[10px] text-[#2bd598] block mb-1 font-semibold">{bn ? 'পোলিং ক্যাডেন্স' : 'Polling Cadence'}</span>
+              <div className="text-xs font-bold text-[#2bd598]">{bn ? 'অ্যাডাপটিভ (৫-মোড)' : 'Adaptive (5-Mode)'}</div>
             </div>
           </div>
 
           {/* Grid: Anomaly Chart & Regional Quality Table */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-2xl p-4 shadow-sm">
-              <div className="flex items-center justify-between mb-2 border-b border-[#DDD6C8] pb-2">
+            <div className="bg-[#062218] border border-[#133e2d] rounded-2xl p-4 shadow-sm">
+              <div className="flex items-center justify-between mb-2 border-b border-[#133e2d] pb-2">
                 <div>
-                  <span className="text-xs font-bold text-[#263238] block">{bn ? 'অসঙ্গতি শনাক্তকরণ ট্রেন্ড' : 'Anomaly Detection Trend'}</span>
-                  <span className="text-[10px] text-[#66706B]">{bn ? 'বিগত ২৪ ঘণ্টার অসঙ্গতির সংখ্যা' : 'Recorded anomalies across last 24h'}</span>
+                  <span className="text-xs font-bold text-[#eafff3] block">{bn ? 'অসঙ্গতি শনাক্তকরণ ট্রেন্ড' : 'Anomaly Detection Trend'}</span>
+                  <span className="text-[10px] text-[#8db29f]">{bn ? 'বিগত ২৪ ঘণ্টার অসঙ্গতির সংখ্যা' : 'Recorded anomalies across last 24h'}</span>
                 </div>
-                <span className="text-[10px] font-semibold text-[#173D35] bg-[#173D35]/10 px-2 py-0.5 rounded border border-[#173D35]/20">
+                <span className="text-[10px] font-semibold text-[#2bd598] bg-[#2bd598]/15 px-2 py-0.5 rounded border border-[#2bd598]/30">
                   {bn ? 'মোট: ২১টি ঘটনা' : 'Total: 21 events'}
                 </span>
               </div>
 
               {/* High-visibility Gradient Bar Chart */}
-              <div className="h-44 flex items-end gap-3 pt-6 px-3 bg-[#F5F0E6]/50 rounded-xl border border-[#DDD6C8]/60 my-2">
+              <div className="h-44 flex items-end gap-3 pt-6 px-3 bg-[#041911] rounded-xl border border-[#133e2d] my-2">
                 {[
                   { time: '00:00', val: 2, label: 'Spike' },
                   { time: '04:00', val: 1, label: 'Drift' },
@@ -1253,42 +1276,42 @@ export const IoTCameraFleetView: React.FC = () => {
                   { time: '20:00', val: 3, label: 'Spike' },
                 ].map((item, idx) => (
                   <div key={idx} className="flex-1 flex flex-col items-center gap-1.5 group cursor-pointer h-full justify-end">
-                    <span className="text-[10px] font-bold text-[#173D35] bg-[#FFFDF8] px-1 rounded shadow-2xs border border-[#DDD6C8]/60">
+                    <span className="text-[10px] font-bold text-[#2bd598] bg-[#062218] px-1 rounded border border-[#133e2d]">
                       {formatNumber(item.val)}
                     </span>
                     <div
-                      className="w-full bg-gradient-to-t from-[#173D35] to-[#5D7A4E] rounded-t-md transition-all duration-300 group-hover:brightness-125 shadow-xs"
+                      className="w-full bg-gradient-to-t from-[#0b4b34] to-[#2bd598] rounded-t-md transition-all duration-300 group-hover:brightness-125 shadow-xs"
                       style={{ height: `${Math.max(18, (item.val / 10) * 100)}%` }}
                       title={`${item.time}: ${item.val} anomalies (${item.label})`}
                     />
-                    <span className="text-[9px] text-[#66706B] font-mono font-semibold">{item.time}</span>
+                    <span className="text-[9px] text-[#8db29f] font-mono font-semibold">{item.time}</span>
                   </div>
                 ))}
               </div>
 
-              <div className="flex items-center justify-between text-[10px] text-[#66706B] pt-1">
+              <div className="flex items-center justify-between text-[10px] text-[#8db29f] pt-1">
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#173D35]" />
+                  <span className="w-2 h-2 rounded-full bg-[#2bd598]" />
                   <span>S: Spike (স্পাইক)</span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#B68A35]" />
+                  <span className="w-2 h-2 rounded-full bg-[#facc15]" />
                   <span>D: Drift (ড্রিফট)</span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#B85042]" />
+                  <span className="w-2 h-2 rounded-full bg-[#f87171]" />
                   <span>St: Stuck / M: Missing</span>
                 </span>
               </div>
             </div>
 
-            <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-2xl p-4 shadow-sm">
-              <div className="flex items-center justify-between mb-3 border-b border-[#DDD6C8] pb-2">
-                <span className="text-xs font-bold text-[#263238]">{bn ? 'আঞ্চলিক মানের সূচক' : 'Regional Quality Index'}</span>
-                <span className="text-[10px] text-[#66706B]">{bn ? 'ঢাকা ৫টি জোন ভিত্তিক' : 'Grouped by 5 Dhaka Zones'}</span>
+            <div className="bg-[#062218] border border-[#133e2d] rounded-2xl p-4 shadow-sm">
+              <div className="flex items-center justify-between mb-3 border-b border-[#133e2d] pb-2">
+                <span className="text-xs font-bold text-[#eafff3]">{bn ? 'আঞ্চলিক মানের সূচক' : 'Regional Quality Index'}</span>
+                <span className="text-[10px] text-[#8db29f]">{bn ? 'ঢাকা ৫টি জোন ভিত্তিক' : 'Grouped by 5 Dhaka Zones'}</span>
               </div>
               <table className="w-full text-xs text-left">
-                <thead className="text-[10px] text-[#66706B] uppercase border-b border-[#DDD6C8] bg-[#F5F0E6]">
+                <thead className="text-[10px] text-[#8db29f] uppercase border-b border-[#133e2d] bg-[#041911]">
                   <tr>
                     <th className="py-2 px-3">{bn ? 'অঞ্চল' : 'Zone'}</th>
                     <th className="py-2 px-3">{bn ? 'মান' : 'Quality'}</th>
@@ -1296,10 +1319,10 @@ export const IoTCameraFleetView: React.FC = () => {
                     <th className="py-2 px-3">{bn ? 'স্ট্যাটাস' : 'Status'}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#DDD6C8] text-[#263238]">
+                <tbody className="divide-y divide-[#133e2d] text-[#eafff3]">
                   {dataHealthMetrics.regionalStats.map((reg, idx) => (
-                    <tr key={idx} className="hover:bg-[#F5F0E6]/50 transition-colors">
-                      <td className="py-2 px-3 font-semibold text-[#263238]">{reg.zone}</td>
+                    <tr key={idx} className="hover:bg-[#0b2f21] transition-colors">
+                      <td className="py-2 px-3 font-semibold text-[#eafff3]">{reg.zone}</td>
                       <td className="py-2 px-3 font-mono">{reg.quality}</td>
                       <td className="py-2 px-3 font-mono">{reg.uncertainty}</td>
                       <td className={`py-2 px-3 font-bold ${reg.statusColor}`}>{reg.status}</td>
@@ -1312,71 +1335,71 @@ export const IoTCameraFleetView: React.FC = () => {
 
           {/* Polling Cadence & Offline Cache Replay */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-2xl p-4 shadow-sm">
-              <span className="text-xs font-bold text-[#263238] block mb-3 border-b border-[#DDD6C8] pb-2">
+            <div className="bg-[#062218] border border-[#133e2d] rounded-2xl p-4 shadow-sm">
+              <span className="text-xs font-bold text-[#eafff3] block mb-3 border-b border-[#133e2d] pb-2">
                 {bn ? 'পোলিং ক্যাডেন্স (অ্যাডাপটিভ নিয়ন্ত্রণ)' : 'Polling Cadence (Adaptive Control)'}
               </span>
               <div className="grid grid-cols-6 gap-1 text-center text-[10px]">
-                <div className="p-2 rounded bg-[#5D7A4E]/15 border border-[#5D7A4E]/30">
-                  <span className="text-[#24574C] block font-bold">{bn ? 'স্বাভাবিক' : 'Normal'}</span>
-                  <span className="text-[#66706B]">{bn ? '১০ মিনিট' : '10 min'}</span>
+                <div className="p-2 rounded bg-emerald-500/15 border border-emerald-400/30">
+                  <span className="text-[#34d399] block font-bold">{bn ? 'স্বাভাবিক' : 'Normal'}</span>
+                  <span className="text-[#8db29f]">{bn ? '১০ মিনিট' : '10 min'}</span>
                 </div>
-                <div className="p-2 rounded bg-[#B68A35]/15 border border-[#B68A35]/30">
-                  <span className="text-[#8c6722] block font-bold">{bn ? 'নজরদারি' : 'Watch'}</span>
-                  <span className="text-[#66706B]">{bn ? '১০ মিনিট' : '10 min'}</span>
+                <div className="p-2 rounded bg-amber-500/15 border border-amber-400/30">
+                  <span className="text-[#facc15] block font-bold">{bn ? 'নজরদারি' : 'Watch'}</span>
+                  <span className="text-[#8db29f]">{bn ? '১০ মিনিট' : '10 min'}</span>
                 </div>
-                <div className="p-2 rounded bg-[#B85042]/15 border border-[#B85042]/30">
-                  <span className="text-[#B85042] block font-bold">{bn ? 'সতর্কতা' : 'Alert'}</span>
-                  <span className="text-[#66706B]">{bn ? 'ধারাবাহিক' : 'Continuous'}</span>
+                <div className="p-2 rounded bg-red-500/15 border border-red-400/30">
+                  <span className="text-[#f87171] block font-bold">{bn ? 'সতর্কতা' : 'Alert'}</span>
+                  <span className="text-[#8db29f]">{bn ? 'ধারাবাহিক' : 'Continuous'}</span>
                 </div>
-                <div className="p-2 rounded bg-[#173D35]/15 border border-[#173D35]/30">
-                  <span className="text-[#173D35] block font-bold">{bn ? 'পাম্পিং' : 'Pumping'}</span>
-                  <span className="text-[#66706B]">{bn ? 'ধারাবাহিক' : 'Continuous'}</span>
+                <div className="p-2 rounded bg-[#2bd598]/15 border border-[#2bd598]/30">
+                  <span className="text-[#2bd598] block font-bold">{bn ? 'পাম্পিং' : 'Pumping'}</span>
+                  <span className="text-[#8db29f]">{bn ? 'ধারাবাহিক' : 'Continuous'}</span>
                 </div>
-                <div className="p-2 rounded bg-[#C96B35]/15 border border-[#C96B35]/30">
-                  <span className="text-[#C96B35] block font-bold">{bn ? 'পুনরুদ্ধার' : 'Recovery'}</span>
-                  <span className="text-[#66706B]">{bn ? '১০ মিনিট' : '10 min'}</span>
+                <div className="p-2 rounded bg-orange-500/15 border border-orange-400/30">
+                  <span className="text-[#fb923c] block font-bold">{bn ? 'পুনরুদ্ধার' : 'Recovery'}</span>
+                  <span className="text-[#8db29f]">{bn ? '১০ মিনিট' : '10 min'}</span>
                 </div>
-                <div className="p-2 rounded bg-[#5D7A4E]/15 border border-[#5D7A4E]/30">
-                  <span className="text-[#24574C] block font-bold">{bn ? 'স্বাভাবিক' : 'Normal'}</span>
-                  <span className="text-[#66706B]">{bn ? '১০ মিনিট' : '10 min'}</span>
+                <div className="p-2 rounded bg-emerald-500/15 border border-emerald-400/30">
+                  <span className="text-[#34d399] block font-bold">{bn ? 'স্বাভাবিক' : 'Normal'}</span>
+                  <span className="text-[#8db29f]">{bn ? '১০ মিনিট' : '10 min'}</span>
                 </div>
               </div>
             </div>
 
-            <div className="bg-[#FFFDF8] border border-[#DDD6C8] rounded-2xl p-4 shadow-sm">
-              <div className="flex items-center justify-between mb-3 border-b border-[#DDD6C8] pb-2">
-                <span className="text-xs font-bold text-[#263238]">
+            <div className="bg-[#062218] border border-[#133e2d] rounded-2xl p-4 shadow-sm">
+              <div className="flex items-center justify-between mb-3 border-b border-[#133e2d] pb-2">
+                <span className="text-xs font-bold text-[#eafff3]">
                   {bn ? `অফলাইন ক্যাশ রিপ্লে (${sampleNodes.find((node) => node.cache > 0)?.zoneName || 'ঢাকা নোড'})` : `Offline Cache Replay (${sampleNodes.find((node) => node.cache > 0)?.zoneName || 'Dhaka node'})`}
                 </span>
                 <button
                   onClick={handleTriggerReplay}
                   disabled={isReplayingCache}
-                  className="text-[10px] font-bold text-[#173D35] bg-[#173D35]/10 hover:bg-[#173D35]/20 px-2.5 py-1 rounded-lg border border-[#173D35]/30 transition cursor-pointer flex items-center gap-1"
+                  className="text-[10px] font-bold text-[#2bd598] bg-[#2bd598]/15 hover:bg-[#2bd598]/25 px-2.5 py-1 rounded-lg border border-[#2bd598]/30 transition cursor-pointer flex items-center gap-1"
                 >
                   <RefreshCw className={`w-3 h-3 ${isReplayingCache ? 'animate-spin' : ''}`} />
                   <span>{isReplayingCache ? (bn ? 'রিপ্লে হচ্ছে...' : 'Replaying...') : (bn ? 'ক্যাশ রিপ্লে চালান' : 'Trigger Cache Replay')}</span>
                 </button>
               </div>
               <div className="space-y-2 text-xs">
-                <div className="flex justify-between text-[#66706B] text-[11px]">
+                <div className="flex justify-between text-[#8db29f] text-[11px]">
                   <span>{bn ? 'শেষ অনলাইন ১২:১৪' : 'Last Online 12:14'}</span>
                   <span>{bn ? 'অফলাইন (২৮ মিনিট)' : 'Offline (28 min)'}</span>
                   <span>{bn ? 'ক্যাশ (৩৪ রেকর্ড)' : 'Cached (34 records)'}</span>
                   <span>{bn ? 'রিপ্লে ৩ মিনিট' : 'Replay (3 min)'}</span>
                 </div>
-                <div className="w-full h-2.5 rounded-full bg-[#DDD6C8] overflow-hidden">
+                <div className="w-full h-2.5 rounded-full bg-[#041911] border border-[#133e2d] overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-[#173D35] to-[#5D7A4E] rounded-full transition-all duration-500"
+                    className="h-full bg-gradient-to-r from-[#0b4b34] to-[#2bd598] rounded-full transition-all duration-500"
                     style={{ width: `${replayProgress}%` }}
                   />
                 </div>
                 {replayNotice ? (
-                  <p className="text-[11px] font-bold text-[#173D35] mt-1 bg-[#5D7A4E]/15 p-1.5 rounded border border-[#5D7A4E]/30 animate-fade-in">
+                  <p className="text-[11px] font-bold text-[#34d399] mt-1 bg-emerald-500/15 p-1.5 rounded border border-emerald-400/30 animate-fade-in">
                     {replayNotice}
                   </p>
                 ) : (
-                  <p className="text-[11px] text-[#66706B] mt-1">
+                  <p className="text-[11px] text-[#8db29f] mt-1">
                     {bn
                       ? '১,০০০ রেকর্ড পর্যন্ত FIFO বাফার যাচাইকৃত। সিস্টেম পুনরুদ্ধারে বাসি কমান্ড বাতিল করা হয়।'
                       : 'FIFO buffer validated up to 1,000 records. Stale commands rejected on recovery.'}

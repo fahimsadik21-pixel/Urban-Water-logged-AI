@@ -12,10 +12,6 @@
       "destination": "https://urban-water-logged-ai-backend.onrender.com/health"
     },
     {
-      "source": "/docs",
-      "destination": "https://urban-water-logged-ai-backend.onrender.com/docs"
-    },
-    {
       "source": "/openapi.json",
       "destination": "https://urban-water-logged-ai-backend.onrender.com/openapi.json"
     },
