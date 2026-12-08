@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import hashlib
+import threading
 import time
 from typing import Any
 
@@ -12,6 +13,7 @@ class AuditLedgerService:
     """Manages cryptographic hash-chain audit logging and tampering detection."""
 
     GENESIS_HASH = "GENESIS"
+    _LOCK = threading.Lock()
 
     @classmethod
     def compute_record_hash(
@@ -88,36 +90,38 @@ class AuditLedgerService:
         payload: dict[str, Any],
         model_version: str = "fusion-sim-1.0",
     ) -> dict[str, Any]:
-        """Convenience method to create, link, and persist a new block to the database AuditLedger."""
+        """Thread-safely create, link, and persist a new block to the database AuditLedger."""
         from backend.app.models.audit import AuditLedger
-        all_audits = db.query(AuditLedger).all()
-        max_rec = None
-        max_idx = 0
-        for a in all_audits:
-            try:
-                idx = int(a.record_id.split("_")[-1])
-                if idx > max_idx:
-                    max_idx = idx
-                    max_rec = a
-            except Exception:
-                pass
-        prev_hash = max_rec.current_hash if max_rec else cls.GENESIS_HASH
-        next_index = max_idx + 1
-        record_id = f"AUD_{next_index:07d}"
-        audit_dict = cls.create_audit_record(
-            record_id=record_id,
-            incident_id=incident_id,
-            event_type=event_type,
-            actor=actor,
-            payload=payload,
-            previous_hash=prev_hash,
-            model_version=model_version,
-            index=next_index,
-        )
-        ledger_obj = AuditLedger(**audit_dict)
-        db.add(ledger_obj)
-        db.commit()
-        return audit_dict
+
+        with cls._LOCK:
+            all_audits = db.query(AuditLedger).all()
+            max_rec = None
+            max_idx = 0
+            for a in all_audits:
+                try:
+                    idx = int(a.record_id.split("_")[-1])
+                    if idx > max_idx:
+                        max_idx = idx
+                        max_rec = a
+                except Exception:
+                    pass
+            prev_hash = max_rec.current_hash if max_rec else cls.GENESIS_HASH
+            next_index = max_idx + 1
+            record_id = f"AUD_{next_index:07d}"
+            audit_dict = cls.create_audit_record(
+                record_id=record_id,
+                incident_id=incident_id,
+                event_type=event_type,
+                actor=actor,
+                payload=payload,
+                previous_hash=prev_hash,
+                model_version=model_version,
+                index=next_index,
+            )
+            ledger_obj = AuditLedger(**audit_dict)
+            db.add(ledger_obj)
+            db.commit()
+            return audit_dict
 
 
     @classmethod

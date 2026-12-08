@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import type { LiveRoadAdvisoryItem, ReportTrackResult } from '../types';
 import { apiFetch } from '../lib/api';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useVoiceDictation } from '../hooks/useVoiceDictation';
 import {
   Send,
   Camera,
@@ -17,7 +18,12 @@ import {
   Search,
   X,
   Navigation,
+  Mic,
+  MicOff,
+  Loader2,
+  Bot,
 } from 'lucide-react';
+import { openCopilotWithPrompt } from '../lib/copilot';
 
 const DHAKA_MONITORED_LOCATIONS = [
   { id: 'LOC_001', name: 'Mirpur-10', name_bn: 'মিরপুর-১০' },
@@ -103,6 +109,14 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
   const [roadAdvisories, setRoadAdvisories] = useState<LiveRoadAdvisoryItem[]>([]);
   const [roadSearch, setRoadSearch] = useState<string>('');
   const [roadsLoading, setRoadsLoading] = useState<boolean>(false);
+  const reportTextRef = useRef<string>('');
+  reportTextRef.current = reportText;
+
+  const reportVoice = useVoiceDictation({
+    lang,
+    getCurrentText: () => reportTextRef.current,
+    setText: (next) => setReportText(next),
+  });
 
   // File input ref
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -125,6 +139,11 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
     if (activeTab === 'roads') {
       void fetchRoadAdvisories();
     }
+    const onStateChanged = () => {
+      void fetchRoadAdvisories();
+    };
+    window.addEventListener('uwai:state-changed', onStateChanged);
+    return () => window.removeEventListener('uwai:state-changed', onStateChanged);
   }, [activeTab]);
 
   const fetchRoadAdvisories = async () => {
@@ -320,24 +339,74 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                   </button>
                 </div>
 
-                {/* Gemini AI Summary Pill */}
+                {/* Rich Instant AI Visual Verification Card */}
                 {submitResult.gemini_analysis && (
-                  <div className="p-3 rounded-xl bg-[#2bd598]/10 border border-[#2bd598]/25 text-[#2bd598] text-xs space-y-1">
-                    <div className="flex items-center gap-1.5 font-bold text-[11px]">
-                      <Sparkles className="w-3.5 h-3.5 text-[#2bd598]" />
-                      {submitResult.gemini_analysis.provider === 'gemini'
-                        ? bn
-                          ? 'জেমিনাই ভিশন এআই চাক্ষুষ বিশ্লেষণ (পরামর্শমূলক)'
-                          : 'Gemini Vision AI Analysis (Advisory)'
-                        : bn
-                        ? 'সিমুলেশন / নিয়ম-ভিত্তিক বিশ্লেষণ'
-                        : 'Simulation / Rule-Based Analysis'}
+                  <div className="p-3.5 rounded-xl bg-[#07291c] border border-[#2bd598]/35 text-[#eafff3] text-xs space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 font-bold text-[11px] text-[#2bd598]">
+                        <Sparkles className="w-3.5 h-3.5 text-[#2bd598]" />
+                        {submitResult.gemini_analysis.provider === 'gemini'
+                          ? bn
+                            ? 'জেমিনাই ভিশন এআই তাৎক্ষণিক যাচাই (পরামর্শমূলক)'
+                            : 'Gemini Vision Instant Verification (Advisory)'
+                          : bn
+                          ? 'এআই ও নিয়ম-ভিত্তিক তাৎক্ষণিক যাচাই'
+                          : 'AI & Rule-Based Instant Verification'}
+                      </div>
+                      <span className="rounded bg-[#041911] px-2 py-0.5 font-mono text-[10px] text-[#8be8c5] border border-[#174b36]">
+                        {Math.round((submitResult.gemini_analysis.confidence_score ?? 0.65) * 100)}% conf
+                      </span>
                     </div>
-                    <p className="text-[11px] text-[#cbe4d6]">
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10.5px]">
+                      <div className="rounded-lg bg-[#041911] border border-[#133e2d] p-2">
+                        <span className="text-[#8db29f] block">{bn ? 'পানির স্তর' : 'Depth Band'}</span>
+                        <strong className="uppercase text-[#eafff3]">
+                          {submitResult.gemini_analysis.estimated_depth_band || 'ankle'}
+                        </strong>
+                      </div>
+                      <div className="rounded-lg bg-[#041911] border border-[#133e2d] p-2">
+                        <span className="text-[#8db29f] block">{bn ? 'বর্জ্য/প্লাস্টিক' : 'Debris'}</span>
+                        <strong className={submitResult.gemini_analysis.debris_detected ? 'text-[#fbbf24]' : 'text-[#34d399]'}>
+                          {submitResult.gemini_analysis.debris_detected
+                            ? submitResult.gemini_analysis.debris_type || 'Detected'
+                            : bn ? 'নেই' : 'Clear'}
+                        </strong>
+                      </div>
+                      <div className="rounded-lg bg-[#041911] border border-[#133e2d] p-2">
+                        <span className="text-[#8db29f] block">{bn ? 'ড্রেন ব্লক ঝুঁকি' : 'Drain Block'}</span>
+                        <strong className="font-mono text-[#fb923c]">
+                          {Math.round((submitResult.gemini_analysis.drain_blocked_probability ?? 0.4) * 100)}%
+                        </strong>
+                      </div>
+                      <div className="rounded-lg bg-[#041911] border border-[#133e2d] p-2">
+                        <span className="text-[#8db29f] block">{bn ? 'সড়ক অবস্থা' : 'Road Status'}</span>
+                        <strong className="uppercase text-[#5cf2c2]">
+                          {submitResult.gemini_analysis.road_passability || 'caution'}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] text-[#cbe4d6] leading-relaxed">
                       {bn
                         ? submitResult.gemini_analysis.analysis_summary_bn || submitResult.gemini_analysis.analysis_summary_en
                         : submitResult.gemini_analysis.analysis_summary_en}
                     </p>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openCopilotWithPrompt(
+                          bn
+                            ? `${selectedLocation} এলাকার বর্তমান জলাবদ্ধতা ও নাগরিকদের নিরাপদ বিকল্প রাস্তা সম্পর্কে জানাও`
+                            : `What is the current flood status and safe commuter SOP advice for ${selectedLocation}?`
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#2bd598]/40 bg-[#0b432e] px-3 py-1.5 text-[11px] font-bold text-[#eafff3] hover:bg-[#10593e] cursor-pointer"
+                    >
+                      <Bot className="w-3.5 h-3.5 text-[#2bd598]" />
+                      <span>{bn ? 'AI কপাইলটে নিরাপদ রুট জানুন' : 'Ask AI Copilot for Safe Route'}</span>
+                    </button>
                   </div>
                 )}
 
@@ -413,7 +482,40 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                     <label className="text-[#eafff3] font-bold">
                       {bn ? 'বিবরণ লিখুন (বাংলা বা ইংরেজি) *' : 'Description (Bangla or English) *'}
                     </label>
-                    <div className="flex gap-2">
+                    <div className="flex items-center gap-2">
+                      {reportVoice.supported && (
+                        <button
+                          type="button"
+                          onClick={reportVoice.toggleListening}
+                          disabled={reportVoice.isTranscribing}
+                          className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold border transition cursor-pointer disabled:opacity-50 ${
+                            reportVoice.isListening
+                              ? 'border-red-400 bg-red-500/20 text-red-300 animate-pulse'
+                              : 'border-[#1d543e] bg-[#041911] text-[#2bd598] hover:border-[#2bd598]'
+                          }`}
+                        >
+                          {reportVoice.isTranscribing ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : reportVoice.isListening ? (
+                            <MicOff className="w-3 h-3" />
+                          ) : (
+                            <Mic className="w-3 h-3" />
+                          )}
+                          <span>
+                            {reportVoice.isTranscribing
+                              ? bn
+                                ? 'রূপান্তর…'
+                                : 'Transcribing'
+                              : reportVoice.isListening
+                              ? bn
+                                ? 'শুনছি…'
+                                : 'Listening'
+                              : bn
+                              ? 'ভয়েস'
+                              : 'Voice'}
+                          </span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() =>
@@ -438,6 +540,17 @@ export const CitizenReportingPortal: React.FC<{ showOperationsFeed?: boolean }> 
                       </button>
                     </div>
                   </div>
+                  {(reportVoice.statusText || reportVoice.errorText) && (
+                    <div
+                      className={`mb-1.5 rounded-lg border px-2.5 py-1 text-[10.5px] font-medium ${
+                        reportVoice.errorText
+                          ? 'border-red-500/40 bg-red-950/40 text-red-200'
+                          : 'border-[#2bd598]/35 bg-[#062a1d] text-[#8ceec7]'
+                      }`}
+                    >
+                      {reportVoice.errorText || reportVoice.statusText}
+                    </div>
+                  )}
                   <textarea
                     rows={3}
                     value={reportText}

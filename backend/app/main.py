@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -24,20 +26,31 @@ from backend.app.api.v1.routes_auth import router as auth_router
 from backend.app.api.v1.routes_operator import router as operator_router
 from backend.app.api.v1.routes_admin import router as admin_router
 from backend.app.api.v1.routes_mcp import router as mcp_router
+from backend.app.api.v1.routes_agent import router as agent_router
 from backend.app.services.seed_service import seed_database
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Initialize schema and baseline data once per application lifecycle."""
+    """Initialize DB schema fast, then warm ML/ONNX/SOP-RAG/weather asynchronously so cloud binds quickly."""
     seed_database()
-    try:
-        from backend.app.services.ml_inference_service import MLInferenceService
-        ml = MLInferenceService.get_instance()
-        # Warm up ML pipeline and JIT during boot so users experience 0s cold-start
-        ml.predict_severity({"water_level_cm": 15.0, "rainfall_mm_5min": 3.0})
-    except Exception as e:
-        pass
+
+    def _background_warmup() -> None:
+        try:
+            from backend.app.services.ml_inference_service import MLInferenceService
+            from backend.app.services.sop_rag_service import MunicipalSOPRagService
+            from backend.app.services.vision_model_service import VisionModelService
+            from backend.app.services.weather_and_forecast_service import WeatherAndForecastService
+
+            ml = MLInferenceService.get_instance()
+            ml.predict_severity({"water_level_cm": 15.0, "rainfall_mm_5min": 3.0})
+            MunicipalSOPRagService.get_instance()
+            VisionModelService.get_instance()
+            WeatherAndForecastService.get_live_dhaka_weather()
+        except Exception as exc:
+            logging.getLogger(__name__).warning("Background warmup warning: %s", exc)
+
+    threading.Thread(target=_background_warmup, daemon=True).start()
     yield
 
 app = FastAPI(
@@ -84,6 +97,7 @@ app.include_router(local_controller_router, prefix=settings.API_V1_STR)
 app.include_router(operator_router, prefix=settings.API_V1_STR)
 app.include_router(admin_router, prefix=settings.API_V1_STR)
 app.include_router(mcp_router, prefix=settings.API_V1_STR + "/mcp", tags=["Model Context Protocol (MCP)"])
+app.include_router(agent_router, prefix=settings.API_V1_STR)
 
 # Mount frontend production build if present
 frontend_dist = settings.BASE_DIR / "frontend" / "dist"

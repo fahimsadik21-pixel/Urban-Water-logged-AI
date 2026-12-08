@@ -1,10 +1,16 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { Bell, Languages, LogOut, Menu, RefreshCw } from 'lucide-react';
+import { Suspense, lazy, useState, useEffect, useCallback, useRef } from 'react';
+import { Bell, Bot, Languages, LogOut, Menu, RefreshCw } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { CivicWaterLogo } from './CivicWaterLogo';
 import { OperatorNotificationDrawer } from './OperatorNotificationDrawer';
 import { apiFetch } from '../lib/api';
+import { OPEN_COPILOT_EVENT, type OpenCopilotDetail } from '../lib/copilot';
+import type { MainTabType } from './Sidebar';
+
+const AICopilotDrawer = lazy(() =>
+  import('./AICopilotDrawer').then((m) => ({ default: m.AICopilotDrawer }))
+);
 
 interface GovernmentHeaderProps {
   backendConnected: boolean;
@@ -12,6 +18,7 @@ interface GovernmentHeaderProps {
   lastSyncedTime: string;
   onSync: () => void;
   onGoOverview?: () => void;
+  onNavigateTab?: (tab: MainTabType) => void;
   activeTab?: string;
 }
 
@@ -21,6 +28,7 @@ export function GovernmentHeader({
   lastSyncedTime,
   onSync,
   onGoOverview,
+  onNavigateTab,
   activeTab,
 }: GovernmentHeaderProps) {
   const { user, logout } = useAuth();
@@ -28,8 +36,26 @@ export function GovernmentHeader({
   const bn = lang === 'bn';
 
   const [showDrawer, setShowDrawer] = useState(false);
+  const [showCopilot, setShowCopilot] = useState(false);
+  const [queuedPrompt, setQueuedPrompt] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const onOpenCopilot = (ev: Event) => {
+      const detail = (ev as CustomEvent<OpenCopilotDetail>).detail;
+      if (detail?.prompt) {
+        setQueuedPrompt(detail.prompt);
+      }
+      setShowCopilot(true);
+    };
+    window.addEventListener(OPEN_COPILOT_EVENT, onOpenCopilot);
+    return () => window.removeEventListener(OPEN_COPILOT_EVENT, onOpenCopilot);
+  }, []);
+
+  const consumeInitialPrompt = useCallback(() => {
+    setQueuedPrompt(null);
+  }, []);
 
   const menuContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -125,6 +151,18 @@ export function GovernmentHeader({
 
           {/* Right Controls */}
           <div className="flex items-center gap-2 sm:gap-2.5">
+            {/* Agentic AI Operations Copilot Button */}
+            <button
+              type="button"
+              onClick={() => setShowCopilot(true)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#2bd598]/50 bg-[#083423] px-3.5 text-xs font-bold text-[#d8fff0] shadow-[0_0_16px_rgba(43,213,152,0.16)] transition hover:border-[#2bd598] hover:bg-[#0c452f] focus:outline-none focus:ring-2 focus:ring-[#2bd598]/60"
+              title={bn ? 'AI অপারেশনস কপাইলট খুলুন' : 'Open Agentic AI Operations Copilot'}
+            >
+              <Bot className="h-3.5 w-3.5 text-[#2bd598]" />
+              <span className="hidden sm:inline">{bn ? 'AI কপাইলট' : 'AI Copilot'}</span>
+              <span className="sm:hidden">AI</span>
+            </button>
+
             {/* Translate Toggle */}
             <button
               type="button"
@@ -254,6 +292,18 @@ export function GovernmentHeader({
             onSync();
           }}
         />
+      )}
+
+      {showCopilot && (
+        <Suspense fallback={null}>
+          <AICopilotDrawer
+            isOpen={showCopilot}
+            onClose={() => setShowCopilot(false)}
+            onNavigateTab={onNavigateTab}
+            initialPrompt={queuedPrompt}
+            onConsumeInitialPrompt={consumeInitialPrompt}
+          />
+        </Suspense>
       )}
     </>
   );

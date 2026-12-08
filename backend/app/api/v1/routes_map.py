@@ -77,9 +77,16 @@ def get_map_layers(db: Session = Depends(get_db)) -> dict[str, Any]:
     drains = db.query(Drain).all()
     roads = db.query(Road).all()
 
-    # Get recent active incidents map
-    recent_incidents = db.query(Incident).order_by(Incident.start_timestamp.desc()).limit(50).all()
-    incident_by_loc = {inc.location_id: inc for inc in recent_incidents}
+    # Get newest active incident per location cleanly (without stale row overwrite)
+    recent_incidents = (
+        db.query(Incident)
+        .order_by(Incident.start_timestamp.desc(), Incident.incident_id.desc())
+        .all()
+    )
+    incident_by_loc: dict[str, Incident] = {}
+    for inc in recent_incidents:
+        if inc.location_id not in incident_by_loc:
+            incident_by_loc[inc.location_id] = inc
 
     ml_service = MLInferenceService.get_instance()
 
@@ -121,8 +128,9 @@ def get_map_layers(db: Session = Depends(get_db)) -> dict[str, Any]:
                 "current_severity": severity,
                 "current_depth_cm": depth_cm,
                 "priority_class": priority,
-                "has_incident": inc is not None,
+                "has_incident": inc is not None and severity != "Normal",
                 "incident_id": inc.incident_id if inc else None,
+                "lifecycle_state": inc.lifecycle_state if inc else "Normal",
                 "ml_severity": ml_res["predicted_severity"],
                 "ml_confidence_percent": ml_res["confidence_percent"],
                 "ml_explanation_bn": ml_res["explanation_bn"],

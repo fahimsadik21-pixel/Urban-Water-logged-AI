@@ -8,7 +8,9 @@ import {
   ShieldAlert,
   AlertOctagon,
   TrendingUp,
+  Bot,
 } from 'lucide-react';
+import { openCopilotWithPrompt } from '../lib/copilot';
 
 interface PriorityQueueViewProps {
   incidents: IncidentRecord[];
@@ -255,14 +257,27 @@ export const PriorityQueueView: React.FC<PriorityQueueViewProps> = ({
         <div className="w-full md:w-96 flex flex-col gap-4 shrink-0">
           {/* Card 1: MCDA Factor Breakdown */}
           <div className="bg-[#062218] border border-[#133e2d] rounded-2xl p-4 shadow-sm gov-card-hover">
-            <div className="flex items-center justify-between mb-3 border-b border-[#133e2d] pb-2">
+            <div className="flex items-center justify-between mb-3 border-b border-[#133e2d] pb-2 gap-2">
               <span className="text-xs font-bold text-[#eafff3] flex items-center gap-1.5">
                 <TrendingUp className="w-4 h-4 text-[#2bd598]" />
                 {bn ? 'MCDA ফ্যাক্টর বিভাজন' : 'MCDA Factor Breakdown'}
               </span>
-              <span className="text-[11px] text-[#2bd598] font-semibold">
-                {bn ? 'নির্বাচিত' : 'selected'}: {activeIncident?.zone_name || 'Mirpur-10'}
-              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const zone = activeIncident?.zone_name || 'Mirpur-10';
+                  const lid = activeIncident?.location_id || 'LOC_001';
+                  openCopilotWithPrompt(
+                    bn
+                      ? `${zone} (${lid}) এলাকার বর্তমান অবস্থা, পাম্প সেফটি ও করণীয় SOP ব্যাখ্যা করো`
+                      : `Analyze ${zone} (${lid}) incident priority, pump safety gates, and applicable DWASA SOP`
+                  );
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#2bd598]/45 bg-[#083423] px-2.5 py-1 text-[10.5px] font-bold text-[#d8fff0] hover:bg-[#0c4a32] cursor-pointer"
+              >
+                <Bot className="w-3 h-3 text-[#2bd598]" />
+                <span>{bn ? 'Ask AI' : 'Ask AI'}</span>
+              </button>
             </div>
 
             <div className="space-y-3 text-xs">

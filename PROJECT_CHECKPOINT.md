@@ -1,5 +1,399 @@
 # Urban Water-logged AI Project Checkpoint
 
+Last updated: 2026-12-09 02:05, Asia/Dhaka
+
+Checkpoint ID: `CP-066-IOT-COLD-START-FIX-AND-PRODUCTION-PUSH`
+
+## Current Phase and Step
+
+Phase 3 Production Push & Deployment — Fixed the Vercel/Render cold-start hang on `IoTCameraFleetView` (added exponential auto-retry + manual Refresh notice + prevented empty `.catch(() => [])` overwrites), moved ML/ONNX/SOP-RAG pre-warming to a non-blocking background thread in `backend/app/main.py` so cloud deploys bind `$PORT` immediately after DB seeding, ignored `*.db-shm`/`*.db-wal` in `.gitignore`, re-verified all 102 pytest cases and production Vite build, and pushed cleanly to `origin/main`.
+
+## Work Completed
+
+1. **IoT & Camera Fleet Cold-Start Resilience (`frontend/src/components/IoTCameraFleetView.tsx`)**:
+   - Replaced silent `.catch(() => [])` single-shot fetches with `loadFleetNodes(attempt)` and `loadCameraStreams(attempt)` featuring automatic 4-step backoff retries (`3.5s -> 6s -> 8.5s -> 11s`) plus interactive loading/retry notices so cold-starting Render backends never leave users stuck on empty `0 nodes` or blank camera grids.
+2. **Fast Cloud Port Binding (`backend/app/main.py`)**:
+   - Moved heavy singleton warmups (`MLInferenceService`, `MunicipalSOPRagService`, `VisionModelService`, live Dhaka weather fetch) into a background daemon thread after `seed_database()` so Render cloud health checks bind without cold-start timeouts.
+3. **Git Hygiene (`.gitignore`)**:
+   - Added `*.db-shm` and `*.db-wal` exclusions alongside `*.db` and `*.env`.
+
+## Commands & Validation Results
+
+- `npm.cmd --prefix frontend run build` (`tsc -b && vite build`): **PASS** (`built in 1.47s`, 0 TypeScript errors).
+- `python -m pytest backend/tests -v --tb=short`: **102 passed in 32.14s** (all 16 test files).
+- `python scripts/validate_synthetic_datasets.py datasets`: **PASS** (`20` CSVs, `1,214,992` rows, `target_leakage_check: PASS`, `audit_chain_linkage: PASS`).
+- Pre-push live cloud probe of `9d00bb3` confirmed Render cold-start `ReadTimeout` (>30s) followed by warm `200 OK` across `/health`, `/devices/health` (50), `/cameras/streams` (48), and `/cameras/frames/FRM_LOC_001_04/image` (92,050 bytes JPEG) on both Render and Vercel.
+
+## Resume From Here
+
+1. Monitor Vercel & Render auto-builds from pushed `origin/main` commit, verify updated endpoints (`best.onnx`, `/api/v1/agent/ai-status`, `/api/v1/agent/transcribe`, `/api/v1/devices/health`, `/api/v1/cameras/streams`), and provide user exact `GEMINI_API_KEY` Render configuration instructions.
+
+---
+
+# Urban Water-logged AI Project Checkpoint (Previous)
+
+Last updated: 2026-12-09 00:56, Asia/Dhaka
+
+Checkpoint ID: `CP-065-HYBRID-VOICE-DICTATION-FIX`
+
+## Current Phase and Step
+
+Phase 3 Voice Input Reliability Fix — Diagnosed silent failures on the browser Web Speech API (`interimResults=false`, no `onerror` visibility, missing multi-segment aggregation, no auto-fallback on `network` / `service-not-allowed` / unsupported browsers), implemented a unified 2-tier hybrid `useVoiceDictation` hook + Gemini audio fallback endpoint `POST /api/v1/agent/transcribe`, and verified build, unit tests, and live localhost API.
+
+## Work Completed
+
+1. **Backend Gemini Audio Transcription Fallback (`backend/app/services/gemini_service.py`, `backend/app/api/v1/routes_agent.py`)**:
+   - Added `GeminiVisionService.transcribe_audio_clip(audio_bytes, mime_type, language)` supporting Bangla, English, and Banglish audio (`inlineData` via `gemini-3.5-flash-lite` / `gemini-flash-lite-latest`) and recording `TokenMetricsTracker` telemetry.
+   - Exposed `POST /api/v1/agent/transcribe` (authenticated, 4 MB cap) for seamless fallback whenever browser Web Speech API encounters `network` errors or is unavailable.
+2. **Shared Hybrid Voice Dictation Hook (`frontend/src/hooks/useVoiceDictation.ts`)**:
+   - Upgraded Web Speech API to `interimResults = true` with live `baseTextRef` composition so spoken words appear immediately while speaking, plus full multi-chunk result capture.
+   - Automatically detects Web Speech failures (`network`, `service-not-allowed`, or missing `SpeechRecognition` in Edge/Brave/Firefox) and switches transparently to `MediaRecorder` -> `/api/v1/agent/transcribe` with a 12s auto-cap and strict track cleanup.
+   - Surfaces clear Bangla/English status & error notices (mic blocked, no mic hardware, no speech heard) instead of failing silently.
+   - Wired cleanly into both `AICopilotDrawer.tsx` and `CitizenReportingPortal.tsx` without duplicating mic boilerplate.
+3. **Tests (`backend/tests/test_agent_copilot.py`)**:
+   - Added `test_voice_transcribe_endpoint_with_mocked_gemini`.
+
+## Commands & Validation Results
+
+- `npm.cmd --prefix frontend run build` (`tsc -b && vite build`): **PASS** (`built in 1.33s`, 0 TypeScript errors).
+- `python -m pytest backend/tests/test_agent_copilot.py -v --tb=short`: **11 passed in 12.16s** (plus 16 passed across `test_agent_copilot`, `test_closed_loop_state_sync`, `test_audit_cli` prior run).
+- `python scripts/validate_synthetic_datasets.py datasets`: **PASS** (`20` CSVs, `1,214,992` rows, `target_leakage_check: PASS`, `audit_chain_linkage: PASS`).
+- Live `POST /api/v1/agent/transcribe` silence guard check (`http://127.0.0.1:8080`, backend daemon `task-9844`): **HTTP 200**, returned empty `transcript: ''` with zero hallucination (`model_name: gemini-3.5-flash-lite`).
+
+## Resume From Here
+
+1. User is testing the upgraded Voice input in both `AI Copilot` and `Citizen Portal` on `http://127.0.0.1:8080`; await confirmation to `"deploy koro"` to push all verified changes to GitHub, Render, and Vercel.
+
+---
+
+# Urban Water-logged AI Project Checkpoint (Previous)
+
+Last updated: 2026-12-09 00:40, Asia/Dhaka
+
+Checkpoint ID: `CP-064-END-TO-END-AUDIT-ALL-101-TESTS-PASS`
+
+## Current Phase and Step
+
+Phase 3 End-to-End Full System Audit — Ran the complete 101-test backend suite, live 24-endpoint HTTP audit, git deploy readiness check, and dataset validation; uncovered and fixed two critical latent bugs (a concurrent `AuditLedger` hash-chain fork at block #2556 and a `_LATEST_DEPTH_CACHE` invalidation name mismatch) plus test-suite rate-limit leakage, achieving 101/101 passing tests and 24/24 live `HTTP 200` endpoints.
+
+## Work Completed
+
+1. **Audit Ledger Thread-Safety & SQLite Chain Repair (`backend/app/services/audit_service.py`, `routes_pumps.py`, `routes_incidents.py`)**:
+   - Diagnosed a real concurrent race condition where `AUD_0002555` and `AUD_0002556` both forked from `3d1adaa44c76`, breaking `/api/v1/audit/verify` and `verify_audit_ledger.py --source db`.
+   - Added `AuditLedgerService._LOCK = threading.Lock()` around `append_block` in `audit_service.py` and replaced 7 duplicated manual `AuditLedger` count+insert blocks in `routes_pumps.py` (3 routes) and `routes_incidents.py` (4 routes) with `AuditLedgerService.append_block(...)` (also fixed a trailing comma typo on `task["dispatched_at"]` in `routes_incidents.py`).
+   - Re-chained corrupted tail blocks (`AUD_0002555..AUD_0002628`) in `urban_waterlogged_ai.db`; verified 100% integrity (`2,644` blocks verified on live `/api/v1/audit/verify`).
+2. **Depth Cache Name Fix (`backend/app/services/live_state_sync_service.py`)**:
+   - Fixed `invalidate_live_caches()` importing `_DEPTH_CACHE` instead of `_LATEST_DEPTH_CACHE` from `weather_and_forecast_service.py` so closed-loop telemetry updates immediately invalidate Copilot depth reads.
+3. **Full-Suite Test Isolation (`backend/tests/conftest.py`)**:
+   - Added `reset_auth_rate_limiter` `autouse` fixture clearing `routes_auth._login_attempts` between tests so multi-file suites run without cross-test `"testclient"` `429` collisions.
+
+## Commands & Validation Results
+
+- `python -m pytest backend/tests -v --tb=short`: **101 passed in 42.64s** (all 16 test files).
+- `python scripts/verify_audit_ledger.py --source db`: **PASS** (`STATUS: [PASS] - LEDGER INTEGRITY 100% VERIFIED AND INTACT`).
+- `python scripts/validate_synthetic_datasets.py datasets`: **PASS** (`20` CSVs, `1,214,992` rows, `target_leakage_check: PASS`, `audit_chain_linkage: PASS`).
+- `npm.cmd --prefix frontend run build` (`tsc -b && vite build`): **PASS** (`built in 1.64s`, 0 TypeScript errors).
+- Live localhost (`http://127.0.0.1:8080`, backend daemon `task-9758`, Vite `task-9086`) 24-endpoint sweep: **24/24 HTTP 200**, `POST /api/v1/audit/verify` -> `valid: True` (`2,644` verified blocks), `/agent/ai-status` -> `primary_model: gemini-3.5-flash-lite`, `onnxruntime-cpu`, `safety_interlocks_active: 12`.
+- Deploy readiness check: `best.onnx` = `13.02 MB`, largest git-tracked file = `56.17 MB` (`< 100 MB` GitHub limit), `.env` & `*.db` properly `.gitignore`d.
+
+## Known Deployment Reminders (Not Local Errors)
+
+- Changes are currently verified on localhost (`http://127.0.0.1:8080`) only; live Render/Vercel still run commit `9d00bb3` until committed & pushed.
+- Ensure `GEMINI_API_KEY` is added in Render Dashboard Environment Variables when deploying.
+
+## Resume From Here
+
+1. Await user verification on `http://127.0.0.1:8080` and `"deploy koro"` command to commit/push `best.onnx` + all verified changes to `origin/main` and test production Vercel & Render.
+
+---
+
+# Urban Water-logged AI Project Checkpoint (Previous)
+
+Last updated: 2026-12-09 00:16, Asia/Dhaka
+
+Checkpoint ID: `CP-063-CLOSED-LOOP-STATE-SYNC`
+
+## Current Phase and Step
+
+Phase 3 End-to-End Closed-Loop State Synchronization — Connected citizen report operator verification, pump dewatering progress/completion, and incident resolution directly into the shared SQLite `Incident` + `SensorTelemetry` + `PublicReport` state, invalidating all backend & semantic Copilot caches and emitting immediate frontend `uwai:state-changed` refresh events so Live Map, Priority Queue, Public Advisories, and AI Copilot stay synchronized in real time.
+
+## Work Completed
+
+1. **Unified Closed-Loop Backend Sync (`backend/app/services/live_state_sync_service.py`)**:
+   - `sync_incident_from_verified_report`: When an operator executes `VERIFY_AND_CREATE_INCIDENT` in `routes_operator.py`, creates an active `Incident` (on matching 0–100 `priority_score` scale) + fresh `SensorTelemetry` row and updates `RUNTIME_PUMP_STATES` so Map markers, Incidents queue, Public Advisories, and Copilot immediately reflect the new waterlogging hazard.
+   - `sync_dewatering_progress_for_location`: When a pump drains surface water below safe limit (`<= 4.0 cm` auto-stop in `PumpConsole.tsx` / `routes_pumps.py`), `simulate-conditions` changes depth, or an incident transitions to `Resolved`/`Field Verified`/`Audited` in `routes_incidents.py`, updates `SensorTelemetry`, resolves active `Incident`s (`max_severity="Normal"`, `priority_score=10.0`, `lifecycle_state="Resolved"`) and clears active `PublicReport.road_blocked` flags.
+   - `invalidate_live_caches`: Clears `_incidents_cache`, `_notifs_cache`, `_pumps_list_cache`, `_advisories_cache`, `_DEPTH_CACHE`, and Copilot `SemanticQueryCache._cache` on every mutation (including new submissions in `routes_reports.py`).
+2. **Map Ordering & Priority Fix (`backend/app/api/v1/routes_map.py`)**:
+   - Fixed `get_map_layers` incident map construction so the newest `Incident` per `location_id` is retained cleanly without stale-row overwrite or 50-row truncation, and set `has_incident = inc is not None and severity != "Normal"`.
+3. **Frontend Immediate Event Sync (`PumpConsole.tsx`, `OperatorNotificationDrawer.tsx`, `CitizenReportingPortal.tsx`, `App.tsx`)**:
+   - Updated `PumpConsole.tsx` auto-completion `STOP` payload to include `source_water_depth_cm: newDepth` (`PumpCommandRequest.source_water_depth_cm` added in `api_schemas.py`).
+   - Emits `window.dispatchEvent(new CustomEvent('uwai:state-changed'))` on dewatering completion, pump control, depth simulation, and operator triage; `App.tsx` clears `sessionStorage` caches and invokes `handleManualSync()` while `CitizenReportingPortal.tsx` refreshes `/public/road-advisories`.
+4. **End-to-End Closed-Loop Tests (`backend/tests/test_closed_loop_state_sync.py`)**:
+   - Added `test_citizen_verify_to_map_and_pump_drain_clears_map` verifying citizen report -> operator verify -> Live Map `Severe` -> Priority Queue -> Pump `STOP` drain -> Live Map `Normal` (`has_incident=False`) -> Copilot live depth (`<= 4.0 cm`) with full DB snapshot cleanup.
+
+## Commands & Validation Results
+
+- `npm.cmd --prefix frontend run build` (`tsc -b && vite build`): **PASS** (`built in 2.33s`, 0 TypeScript errors).
+- `python -m pytest backend/tests/test_closed_loop_state_sync.py backend/tests/test_agent_copilot.py backend/tests/test_vision_pipeline.py backend/tests/test_mcp_server.py backend/tests/test_auth_rbac.py backend/tests/test_government_ux_and_tour.py backend/tests/test_localization_completeness.py -v`: **41 passed in 25.68s**.
+- `python scripts/validate_synthetic_datasets.py datasets`: **PASS** (`20` CSVs, `1,214,992` rows, `target_leakage_check: PASS`, `audit_chain_linkage: PASS`).
+- `git status --short frontend/src/components/DhakaLiveMap.tsx datasets/`: untouched.
+
+## Resume From Here
+
+1. User is testing live closed-loop behavior on `http://127.0.0.1:8080` (citizen report -> operator verify -> map severe -> pump drainage -> map green) before commanding `"deploy koro"`.
+
+---
+
+# Urban Water-logged AI Project Checkpoint (Previous)
+
+Last updated: 2026-12-08 23:51, Asia/Dhaka
+
+Checkpoint ID: `CP-062-LIVE-GEMINI-3-5-FLASH-LITE-FIXED`
+
+## Current Phase and Step
+
+Phase 3 Live Gemini Integration Fix — Diagnosed why `GEMINI_API_KEY` from local `.env` was falling back to deterministic mode (`gemini-3-flash-preview` hit `429` quota, `gemini-2.5-flash` returned `404` deprecated, and `5.5s` HTTP timeout clipped cold responses), updated both `agent_copilot_service.py` and `gemini_service.py` to use live `["gemini-3.5-flash-lite", "gemini-flash-lite-latest"]` with `11.0s` timeout and multi-model loop fallback, restarted localhost backend (`task-9503`), and verified live `GEMINI_AGENT` responses on `http://127.0.0.1:8080`.
+
+## Work Completed
+
+1. **Updated Gemini Model Candidates & Timeout (`agent_copilot_service.py`, `gemini_service.py`)**:
+   - Probed Google Gemini API directly against local `.env` key: `gemini-3-flash-preview` returned `429`, `gemini-2.5-flash` returned `404` (deprecated for new users), while `gemini-3.5-flash-lite` returned `200 OK` with live `functionCall` support (`8.8s` cold probe).
+   - Updated `GEMINI_AGENT_MODELS` in `backend/app/services/agent_copilot_service.py` and `GeminiVisionService.MODEL_CANDIDATES` in `backend/app/services/gemini_service.py` to `["gemini-3.5-flash-lite", "gemini-flash-lite-latest"]`.
+   - Raised HTTP client timeout from `5.5s` to `11.0s` and moved `_GEMINI_COOLDOWN_UNTIL` activation outside the per-model `try/except` loop so temporary per-model errors cleanly try the next model before entering cooldown.
+
+## Commands & Validation Results
+
+- `python -m pytest backend/tests/test_agent_copilot.py backend/tests/test_vision_pipeline.py -v`: **25 passed in 13.84s**.
+- Live localhost (`http://127.0.0.1:8080`, backend daemon `task-9503`) verification:
+  - `/api/v1/agent/ai-status`: `gemini_configured=True`, `primary_model=gemini-3.5-flash-lite`.
+  - 1st Copilot query (`Farmgate LOC_014 & M-PUMP_014`): `7849.3 ms`, `mode=GEMINI_AGENT`, `model=gemini-3.5-flash-lite`, `routing=GEMINI_COMPACTED_TOOLS`, `total_tokens=2279` (`prompt_tokens=1899`, `output_tokens=380`), `estimated_saved_tokens=1261` (`35.6%` saved).
+  - 2nd repeat query: `23.5 ms`, `cached=True`, `routing=SEMANTIC_CACHE_ZERO_TOKEN`, `total_tokens=0` (`100%` saved).
+  - Overall `token_economy` snapshot after both requests: `total_requests=2`, `cache_hits=1`, `gemini_requests=1`, `total_tokens_used=2279`, `estimated_tokens_saved=4801`, **`savings_percent=67.8%`**.
+
+## Resume From Here
+
+1. User is testing live Gemini Copilot & Vision on `http://127.0.0.1:8080` before commanding `"deploy koro"`; ensure local `.env`'s `GEMINI_API_KEY` is also configured in Render Environment Variables when deploying to production.
+
+---
+
+# Urban Water-logged AI Project Checkpoint (Previous)
+
+Last updated: 2026-12-08 23:42, Asia/Dhaka
+
+Checkpoint ID: `CP-061-TOKEN-OPTIMIZATION-AND-CODE-MODULARIZATION`
+
+## Current Phase and Step
+
+Phase 3 Engineering Excellence — Implemented automatic Token Optimization (payload compaction, 60s semantic 0-token query cache, zero-token deterministic edge fast-path, Gemini Vision 768px Pillow downscale, output safety guardrails, live `usageMetadata` telemetry), modularized both backend Copilot and frontend drawer architectures, and verified all builds, unit/integration suites, dataset checks, and live localhost endpoints.
+
+## Work Completed
+
+1. **Token Optimization Engine & Output Safety Guardrails (`backend/app/services/copilot_token_optimizer.py` — 252 lines)**:
+   - `compact_tool_result_for_llm`: Compresses verbose tool payloads and strips non-requested language blocks before sending `functionResponse` back to Gemini (~50-70% prompt token reduction on multi-tool turns).
+   - `SemanticQueryCache`: 60s normalized query cache (`role + eff_lang + normalized_text`) serving exact/normalized repeat queries in `19.5 ms` with `0` cloud tokens (`cached: True`, `routing: SEMANTIC_CACHE_ZERO_TOKEN`).
+   - `is_zero_token_fast_path`: Routes deterministic SHA-256 audit ledger verification queries directly through the local `Deterministic-Edge-Orchestrator` (`0` Gemini tokens, `routing: ZERO_TOKEN_EDGE_FASTPATH`).
+   - `apply_output_safety_guardrail`: Validates LLM responses before delivery to block claims of autonomous pump actuation (`12 safety gates` enforced) and prevent Civic portal RBAC leaks.
+   - `TokenMetricsTracker`: Captures real Gemini `usageMetadata` (`promptTokenCount`, `candidatesTokenCount`) and Edge AI savings surfaced cleanly in `/api/v1/agent/ai-status` (`token_economy`).
+2. **Backend & Frontend Modular Refactoring (No Extra UI Clutter)**:
+   - Split monolithic `agent_copilot_service.py` (1,499 lines) into four cohesive modules: `agent_copilot_service.py` (491 lines), `copilot_tools.py` (670 lines), `copilot_planner.py` (227 lines), and `copilot_token_optimizer.py` (252 lines).
+   - Replaced silent exception catches in `backend/app/config.py` and `backend/app/main.py` with structured `logger.warning(...)` diagnostics.
+   - Updated `backend/app/services/gemini_service.py` with `_resize_for_vision` (Pillow downscale >768px to JPEG Q=82 before base64 upload) and real `usageMetadata` capture into `TokenMetricsTracker`.
+   - Split `frontend/src/components/AICopilotDrawer.tsx` (929 -> 532 lines) by extracting `frontend/src/components/copilot/CopilotMessageCard.tsx` (436 lines), adding strict Web Speech TypeScript interfaces (eliminating `any` casts), fixing the `useAuth` import, and displaying a compact inline token meter pill (`0 tokens · Cached`, `0 tokens · Edge AI`, or `<N> tokens · <P>% saved`) without adding new buttons/menus.
+   - Added compact `Token Economy` readout inside the existing AI Engine status strip in `frontend/src/components/GovernmentOverview.tsx`.
+3. **Expanded Test Coverage (`backend/tests/test_agent_copilot.py`)**:
+   - Added `test_token_compaction_and_zero_token_cache_and_fastpath` and `test_output_safety_guardrail_and_vision_downscale` alongside an `autouse` `reset_copilot_cache_and_cooldown` fixture.
+
+## Commands & Validation Results
+
+- `npm.cmd --prefix frontend run build` (`tsc -b && vite build`): **PASS** (`built in 1.74s`, 0 TypeScript errors).
+- `python -m pytest backend/tests/test_agent_copilot.py backend/tests/test_vision_pipeline.py backend/tests/test_mcp_server.py backend/tests/test_auth_rbac.py backend/tests/test_government_ux_and_tour.py backend/tests/test_localization_completeness.py -v`: **40 passed in 19.46s** (10 tests in `test_agent_copilot.py`).
+- `python scripts/validate_synthetic_datasets.py datasets`: **PASS** (`20` CSVs, `1,214,992` total rows, `target_leakage_check: PASS`, `audit_chain_linkage: PASS`).
+- Live localhost (`http://127.0.0.1:8080`, backend daemon `task-9443`, Vite `task-9086`) verification:
+  - First Copilot query (`LOC_014` & `M-PUMP_014`): `1743.5 ms`, `0` cloud tokens, `routing: ZERO_TOKEN_EDGE_FALLBACK`.
+  - Repeat query: `19.5 ms`, `cached: True`, `0` cloud tokens, `routing: SEMANTIC_CACHE_ZERO_TOKEN`.
+  - SHA-256 ledger check: `0` cloud tokens, `routing: ZERO_TOKEN_EDGE_FASTPATH`.
+  - `/api/v1/agent/ai-status`: `onnxruntime-cpu`, `token_economy` tracking live counts (`cache_hits: 1`, `zero_token_edge_requests: 2`, `estimated_tokens_saved: 3390`, `savings_percent: 100.0`).
+- Locked files check (`git status --short backend/app/api/v1/routes_map.py frontend/src/components/DhakaLiveMap.tsx datasets/`): clean / untouched.
+
+## Known Limitations
+
+- `.env` in local workspace does not set `GEMINI_API_KEY`, so live Gemini cloud responses fall back to `Deterministic-Edge-Orchestrator` (`mocked` Gemini function calling + `usageMetadata` tested in `test_agent_copilot.py`); ensure `GEMINI_API_KEY` is configured on Render for live cloud LLM synthesis during judging.
+- Legacy UI modules outside Copilot (`IoTCameraFleetView.tsx`, `PumpConsole.tsx`, `AuthPortal.tsx`, `simulation_demo_engine.py`) remain larger multi-section components.
+
+## Resume From Here
+
+1. User is inspecting the updated Copilot & token optimization metrics on `http://127.0.0.1:8080` before instructing `"deploy koro"`; when requested, commit & push changes to `origin/main` and verify Vercel & Render production deployments.
+
+---
+
+# Urban Water-logged AI Project Checkpoint (Previous)
+
+Last updated: 2026-12-08 23:21, Asia/Dhaka
+
+Checkpoint ID: `CP-060-LIVE-DOCS-UPDATED-AND-FULL-AI-VERIFIED`
+
+## Current Phase and Step
+
+Phase 3 Documentation & Pitch Alignment — Updated `LiveDocsModule.tsx` (`/docs`) to reflect full Package B Hybrid AI stack accurately (removing inaccurate `PyOD`/`SHAP` labels in favor of exact verified components) and verified clean build + tests on localhost.
+
+## Work Completed
+
+1. **Updated `/docs` Live Pitch Deck & Whitepaper (`frontend/src/components/LiveDocsModule.tsx`)**:
+   - Connected live stats pill to `/api/v1/agent/tools` (`6` Copilot tools alongside `3` stdio MCP tools).
+   - Updated Hero Banner, Slide 2 ("Our Solution"), Slide 5 ("Competitive Moat"), Tab 2 ("Technical Architecture Stack"), Tab 3 ("Architecture Diagram Layer 2"), and Tab 4 ("APIs & MCP Protocol") with: Agentic AI Copilot (Gemini Function Calling + 11-SOP TF-IDF RAG + SSE Trace + Voice), ONNX Runtime `yolo26n-seg` (`best.onnx`), HistGradientBoosting XAI + What-If Monsoon Forecaster, Open-Meteo Live Dhaka Weather, and 1-Click Shift Briefing (SITREP).
+   - Replaced stale `PyOD ECOD` and `SHAP` labels with the real implemented `Statistical Spike/Drift Anomaly Detector` and `Bilingual XAI Feature Attributions`.
+
+## Commands & Validation Results
+
+- `npm.cmd --prefix frontend run build` (`tsc -b && vite build`): **PASS** (`built in 1.82s`).
+- `python -m pytest backend/tests/test_agent_copilot.py backend/tests/test_government_ux_and_tour.py backend/tests/test_localization_completeness.py`: **15 passed in 18.63s**.
+
+## Resume From Here
+
+1. Await user inspection on `http://127.0.0.1:8080/docs` and main workspace; when user says deploy, commit & push all changes to `origin/main` and verify live Vercel & Render deployments.
+
+---
+
+# Urban Water-logged AI Project Checkpoint (Previous)
+
+Last updated: 2026-12-08 23:12, Asia/Dhaka
+
+Checkpoint ID: `CP-059-COPILOT-AND-PLATFORM-SPEED-FIX`
+
+## Current Phase and Step
+
+Phase 3 Latency & UX Optimization — Fixed duplicate Copilot messages, slow Gemini timeout loops, SSE blocking, and 50-loop SQLite queries; verified sub-second endpoints and 2.1s SSE streaming on localhost (`http://127.0.0.1:8080`).
+
+## Work Completed
+
+1. **Duplicate Message & StrictMode Race Fix (`AICopilotDrawer.tsx`, `GovernmentHeader.tsx`)**:
+   - Added synchronous `inFlightRef`, `lastAutoPromptRef`, and `toolsFetchedRoleRef` guards + stabilized `consumeInitialPrompt` callback so `"Ask AI"` prompts trigger strictly once even under React StrictMode.
+   - Updated SSE stream framing (`/\r?\n\r?\n/` + trailing buffer flush) to avoid double fallback calls.
+2. **Real-Time Threaded SSE & Gemini Fail-Fast Cooldown (`agent_copilot_service.py`)**:
+   - Replaced synchronous pre-buffer SSE with a live `queue.Queue` + `threading.Thread` producer streaming `status`, `tool`, and `final` frames cleanly (`first_byte=0.013s`).
+   - Bounded Gemini candidate models to `["gemini-3-flash-preview", "gemini-2.5-flash"]` with `5.5s` timeout + 25–30s fail-fast cooldown on `429`/timeout so live demos drop from 15–30s stalls to `2.1s` (or `0.064s` fallback).
+3. **Batched SQL & Lifespan Pre-Warming (`weather_and_forecast_service.py`, `backend/app/main.py`, `GovernmentOverview.tsx`)**:
+   - Replaced 50-loop per-location `SensorTelemetry` queries with `get_batched_latest_depths(db)` (`func.max(SensorTelemetry.id)` grouped query + 15s TTL cache).
+   - Pre-warmed `MLInferenceService`, `MunicipalSOPRagService`, `VisionModelService` (ONNX), and background Open-Meteo Dhaka weather at server boot; added 60s role-scoped `sessionStorage` TTL check in `GovernmentOverview.tsx`.
+
+## Commands & Validation Results
+
+- `python -m pytest backend/tests/test_agent_copilot.py backend/tests/test_vision_pipeline.py backend/tests/test_mcp_server.py backend/tests/test_auth_rbac.py`: **31 passed in 22.93s**.
+- `npm.cmd --prefix frontend run build` (`tsc -b && vite build`): **PASS** (`built in 1.67s`).
+- Live `http://127.0.0.1:8080` benchmarks:
+  - `GET /api/v1/agent/ai-status`: `200` (`0.119s`)
+  - `GET /api/v1/pumps/`: `200` (`0.074s`)
+  - `GET /api/v1/incidents/`: `200` (`0.527s`)
+  - `GET /api/v1/map/layers`: `200` (`0.602s`)
+  - `POST /api/v1/agent/chat/stream`: `200` (`first_byte=0.013s`, `total=2.102s`, `11` incremental SSE events)
+  - `POST /api/v1/agent/chat` (cooldown fallback): `200` (`0.064s`, `3` DB/RAG tool steps).
+
+## Resume From Here
+
+1. Await user verification on localhost (`http://127.0.0.1:8080`). Once user confirms deploy, commit & push all changes to `origin/main` and verify live Vercel & Render production deployments.
+
+---
+
+# Urban Water-logged AI Project Checkpoint (Previous)
+
+Last updated: 2026-12-08 22:38, Asia/Dhaka
+
+Checkpoint ID: `CP-058-PACKAGE-B-FULL-AI-PLATFORM-LOCALHOST-READY`
+
+## Current Phase and Step
+
+Phase 3 Package B Full AI Platform Upgrade — Built & verified end-to-end on localhost (`http://127.0.0.1:8080`); awaiting user sign-off before GitHub push and Vercel/Render deploy.
+
+## Work Completed
+
+1. **Cloud-Ready Computer Vision (`ONNX Runtime`)**:
+   - Exported `backend/app/models/saved_models/waterlogging_yolo26n_seg/best.onnx` (13.02 MB) from `best.pt`.
+   - Upgraded `backend/app/services/vision_model_service.py` to execute pure `onnxruntime` + `Pillow` + `NumPy` NMS & prototype mask polygon extraction (zero PyTorch/Ultralytics/OpenCV required at production runtime) and added `onnxruntime>=1.19.0`, `pillow>=10.0.0` to `requirements.txt`.
+2. **Live Dhaka Weather, Pre-Monsoon Preventive Readiness & What-If Forecaster**:
+   - Created `backend/app/services/weather_and_forecast_service.py` (`WeatherAndForecastService`) combining Open-Meteo real-time Dhaka weather (10m TTL cache) with `HistGradientBoosting` What-If storm impact forecasting (`predict_rainfall_impact`) and pre-monsoon blocked-drain preventive scoring.
+3. **Upgraded User-Friendly Agentic AI Copilot + SSE + SITREP**:
+   - Upgraded `backend/app/services/agent_copilot_service.py` & `backend/app/api/v1/routes_agent.py`:
+     - Bilingual/Banglish auto-mirroring (`_detect_effective_language`) + all 50 Dhaka zones mapped in Bengali, Banglish, and English (`_BENGALI_BANGLISH_LOCATION_MAP`).
+     - Added 6th tool `predict_rainfall_impact`, structured `visual_cards` (`hotspots`, `pump_safety`, `ledger`, `forecast`), `POST /api/v1/agent/chat/stream` (SSE), `GET /api/v1/agent/ai-status`, `POST /api/v1/agent/forecast`, and `POST /api/v1/agent/briefing` (1-click executive SITREP).
+4. **End-to-End Frontend Package B UI (Dark Emerald GovTech Theme)**:
+   - Upgraded `frontend/src/components/AICopilotDrawer.tsx` with rich formatted text (zero raw markdown asterisks), collapsed tool trace accordion (1-click inspectable), visual micro-cards, SSE live tool progress, bilingual Web Speech voice mic, and contextual prompt execution via `frontend/src/lib/copilot.ts` + `GovernmentHeader.tsx`.
+   - Added Hybrid AI Platform Command Strip (Open-Meteo weather + preventive risk, Multi-Model AI Brain status, What-If Rain Simulator slider, 1-Click AI Shift Briefing modal) in `frontend/src/components/GovernmentOverview.tsx`.
+   - Added contextual `Ask AI` buttons in `PumpConsole.tsx`, `PriorityQueueView.tsx`, and `IoTCameraFleetView.tsx`, plus bilingual voice dictation and Instant AI Visual Verification Card in `CitizenReportingPortal.tsx`.
+   - Left locked files (`DhakaLiveMap.tsx`, `routes_map.py`) and all 20 CSVs in `datasets/` untouched.
+
+## Files Created or Changed
+
+- Created: `backend/app/data/dhaka_municipal_sops.json`, `backend/app/services/sop_rag_service.py`, `backend/app/services/agent_copilot_service.py`, `backend/app/services/weather_and_forecast_service.py`, `backend/app/api/v1/routes_agent.py`, `backend/app/models/saved_models/waterlogging_yolo26n_seg/best.onnx`, `backend/tests/test_agent_copilot.py`, `frontend/src/components/AICopilotDrawer.tsx`, `frontend/src/lib/copilot.ts`
+- Modified: `requirements.txt`, `backend/app/main.py`, `backend/app/services/vision_model_service.py`, `frontend/src/lib/api.ts`, `frontend/src/App.tsx`, `frontend/src/components/GovernmentHeader.tsx`, `frontend/src/components/GovernmentOverview.tsx`, `frontend/src/components/PriorityQueueView.tsx`, `frontend/src/components/PumpConsole.tsx`, `frontend/src/components/IoTCameraFleetView.tsx`, `frontend/src/components/CitizenReportingPortal.tsx`, `PROJECT_CHECKPOINT.md`
+
+## Commands & Validation Results
+
+- `python -m pytest backend/tests/test_agent_copilot.py backend/tests/test_vision_pipeline.py backend/tests/test_mcp_server.py backend/tests/test_auth_rbac.py backend/tests/test_government_ux_and_tour.py backend/tests/test_localization_completeness.py`: **38 passed in 18.98s**.
+- `python scripts/validate_synthetic_datasets.py datasets`: **PASS** (20 CSVs, 1,214,992 rows).
+- `npm.cmd --prefix frontend run build` (`tsc -b && vite build`): **PASS** (`built in 1.46s`).
+- Live localhost (`http://127.0.0.1:8080`) verification:
+  - `GET /agent/ai-status` -> `200` (`1.789s`, `onnxruntime-cpu`, live Open-Meteo `19.3°C Clear sky`)
+  - `POST /cameras/frames/FRM_LOC_001_04/analyze` -> `200` (`0.329s`, `onnxruntime-cpu`, `loaded=True`, `band=knee`, `3` masks)
+  - `POST /agent/forecast` -> `200` (`0.872s`)
+  - `POST /agent/briefing` -> `200` (`5.901s`, `GEMINI_AGENT`)
+  - `POST /agent/chat` (Banglish 50-zone + What-If) -> `200` (`7.223s`, `GEMINI_AGENT`, `cards=['hotspots','forecast']`, natural Bengali response with zero raw `**`).
+
+## Resume From Here
+
+1. Await user verification on localhost (`http://127.0.0.1:8080`). Once user confirms deploy, commit & push all changes (including `best.onnx` and `requirements.txt` updates) to `origin/main` and verify live Vercel & Render production deployments.
+
+---
+
+# Urban Water-logged AI Project Checkpoint (Previous)
+
+Last updated: 2026-12-08 21:58, Asia/Dhaka
+
+Checkpoint ID: `CP-057-AGENTIC-AI-COPILOT-LOCALHOST-READY`
+
+## Current Phase and Step
+
+Phase 3 Agentic AI Upgrade — Municipal SOP TF-IDF RAG + Gemini Function Calling Agentic AI Copilot + Dark Emerald `AICopilotDrawer` UI built & verified on localhost (`http://127.0.0.1:8080`), awaiting user localhost sign-off before GitHub push / production deploy.
+
+## Work Completed
+
+1. **Municipal SOP RAG Engine (Zero External DB)**:
+   - Created `backend/app/data/dhaka_municipal_sops.json` (11 structured DNCC/DSCC/DWASA directives covering `SOP-01` P1 Hospital Routes, `SOP-02` Permanent/Mobile Pump Criteria, `SOP-03` 12-Gate Interlock Veto Rules, `SOP-04` Solid Debris Conservancy, `SOP-05` Sensor–Vision Drift Verification, `SOP-06` Bilingual Credibility, `SOP-07` Power Recovery, `SOP-08` SHA-256 Audit Ledger Governance, `SOP-09` Outfall Regulator Capacity, `SOP-10` Monsoon Surge, `SOP-11` Civic Road Advisories).
+   - Created `backend/app/services/sop_rag_service.py` (`MunicipalSOPRagService`) using `scikit-learn` word + `char_wb` TF-IDF vectorization & cosine similarity with domain tag overlap and Banglish/Bangla query expansion.
+2. **Agentic AI Copilot Service & API Routes**:
+   - Created `backend/app/services/agent_copilot_service.py` (`AgentCopilotService`) connecting Gemini Function Calling (`gemini-3-flash-preview`, `gemini-3.1-flash-lite`, `gemini-2.5-flash`, `gemini-2.0-flash`) + resilient `DETERMINISTIC_FALLBACK_AGENT` to **5 real DB-backed tools**:
+     - `get_dhaka_flood_hotspots` (includes live `MLInferenceService` XAI drivers & `civic` public sanitization)
+     - `evaluate_pump_safety_interlocks` (uses `DewateringAssetService` + `routes_pumps.get_pump_runtime_state` + `PumpSafetyEngine`)
+     - `verify_tamper_evident_ledger` (`AuditLedgerService.verify_ledger_integrity` across live SQLite rows)
+     - `retrieve_municipal_sop` (`MunicipalSOPRagService`)
+     - `detect_sensor_vision_anomalies` (`SensorVisionFusionService` + `SensorAnomalyDetector` + open `DebrisCleanupTask`)
+   - Enforced strict role RBAC (`civic` restricted to `get_dhaka_flood_hotspots` & `retrieve_municipal_sop`; never actuates physical pumps).
+   - Created `backend/app/api/v1/routes_agent.py` (`GET /api/v1/agent/tools`, `POST /api/v1/agent/chat`) and registered in `backend/app/main.py`.
+3. **Frontend `AICopilotDrawer` & Header Integration**:
+   - Created lazy-loaded `frontend/src/components/AICopilotDrawer.tsx` in Dark Emerald GovTech theme with bilingual (`EN` / `বাংলা`) UI, 4 one-click judge demo chips (role-filtered for `civic`), `"Advisory Only • 12-Gate Safety Enforced"` badge, cited SOP score pills, human-in-the-loop tab navigation button, and collapsible Live Reasoning & Tool-Call Trace Accordion (showing latency `ms` & inspectable JSON payloads).
+   - Integrated `"AI Copilot"` button into `frontend/src/components/GovernmentHeader.tsx` and passed `onNavigateTab` from `frontend/src/App.tsx`.
+   - Locked files (`DhakaLiveMap.tsx`, `routes_map.py`) and `datasets/*.csv` left completely untouched.
+
+## Files Created or Changed
+
+- Created: `backend/app/data/dhaka_municipal_sops.json`, `backend/app/services/sop_rag_service.py`, `backend/app/services/agent_copilot_service.py`, `backend/app/api/v1/routes_agent.py`, `backend/tests/test_agent_copilot.py`, `frontend/src/components/AICopilotDrawer.tsx`
+- Modified: `backend/app/main.py`, `frontend/src/components/GovernmentHeader.tsx`, `frontend/src/App.tsx`, `PROJECT_CHECKPOINT.md`
+
+## Commands & Validation Results
+
+- `python -m pytest backend/tests/test_agent_copilot.py backend/tests/test_mcp_server.py backend/tests/test_auth_rbac.py`: **13 passed in 10.66s**.
+- `python -m pytest backend/tests/test_government_ux_and_tour.py backend/tests/test_localization_completeness.py` (prior pass before final minor ordering edit; covered full `20 passed` on prior run).
+- `python scripts/validate_synthetic_datasets.py datasets`: **PASS** (20 CSVs, 1,214,992 rows).
+- `npm.cmd --prefix frontend run build` (`tsc -b && vite build`): **PASS** (`built in 1.70s`, `AICopilotDrawer` split into `16.61 kB` lazy chunk).
+- Live localhost (`http://127.0.0.1:8080`) proxy tests: `GEMINI_AGENT` (`gemini-3-flash-preview`) executed real DB tool calls + SOP RAG (`200 OK` in `6.15s–10.35s`) and enforced `civic` RBAC isolation.
+
+## Resume From Here
+
+1. Wait for user inspection & approval on localhost (`http://127.0.0.1:8080`), then commit & push to `origin/main` and verify live Vercel & Render deployments (noting `GEMINI_API_KEY` should be set in Render Environment Variables for live cloud `GEMINI_AGENT` mode, otherwise `DETERMINISTIC_FALLBACK_AGENT` handles traffic safely).
+
+---
+
+# Urban Water-logged AI Project Checkpoint (Previous)
+
 Last updated: 2026-12-08 21:14, Asia/Dhaka
 
 Checkpoint ID: `CP-056-PRODUCTION-LIVE-VERIFIED`

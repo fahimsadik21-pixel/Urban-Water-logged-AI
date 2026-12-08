@@ -318,6 +318,20 @@ export default function App() {
     return () => window.clearTimeout(retryTimer);
   }, [user, hotspots.length, handleManualSync]);
 
+  useEffect(() => {
+    const onStateChanged = () => {
+      try {
+        sessionStorage.removeItem('uwai_map_layers');
+        sessionStorage.removeItem('uwai_incidents');
+      } catch {
+        // ignore storage errors
+      }
+      void handleManualSync();
+    };
+    window.addEventListener('uwai:state-changed', onStateChanged);
+    return () => window.removeEventListener('uwai:state-changed', onStateChanged);
+  }, [handleManualSync]);
+
   const effectiveHotspots = useMemo(() => {
     if (!simulationProjection || !activeSimulationRun) return hotspots;
     return hotspots.map((h) => {
@@ -430,6 +444,7 @@ export default function App() {
         lastSyncedTime={lastSyncedTime}
         onSync={() => void handleManualSync()}
         onGoOverview={() => setActiveTab('overview')}
+        onNavigateTab={(tab) => setActiveTab(tab)}
         activeTab={activeTab}
       />
 

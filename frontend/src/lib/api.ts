@@ -18,6 +18,14 @@ export class ApiError extends Error {
   }
 }
 
+export function getAuthToken(): string | null {
+  return typeof window !== 'undefined' ? localStorage.getItem('uwai_token') : null;
+}
+
+export function getBackendBase(): string {
+  return API_BASE_URL || '';
+}
+
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {

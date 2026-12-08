@@ -68,6 +68,7 @@ export const OperatorNotificationDrawer: React.FC<OperatorNotificationDrawerProp
       await apiFetch(`/api/v1/operator/notifications/${id}/acknowledge`, { method: 'POST' });
       await fetchNotifications();
       if (onRefreshNeeded) onRefreshNeeded();
+      window.dispatchEvent(new CustomEvent('uwai:state-changed'));
     } catch (err: any) {
       alert(err.message || 'Acknowledgement failed');
     }
@@ -95,6 +96,7 @@ export const OperatorNotificationDrawer: React.FC<OperatorNotificationDrawerProp
       );
       await fetchNotifications();
       if (onRefreshNeeded) onRefreshNeeded();
+      window.dispatchEvent(new CustomEvent('uwai:state-changed'));
       setTimeout(() => {
         setSelectedNotif(null);
         setTriageSuccessMsg(null);

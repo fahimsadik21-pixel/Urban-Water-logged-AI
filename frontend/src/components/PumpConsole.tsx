@@ -26,7 +26,9 @@ import {
   Radio,
   X,
   Compass,
+  Bot,
 } from 'lucide-react';
+import { openCopilotWithPrompt } from '../lib/copilot';
 
 export const PumpConsole: React.FC = () => {
   const { lang } = useLanguage();
@@ -106,8 +108,13 @@ export const PumpConsole: React.FC = () => {
                   command: 'STOP',
                   operating_mode: pump.operating_mode,
                   operator_confirmed: true,
+                  source_water_depth_cm: newDepth,
                 }),
-              }).catch(() => {});
+              })
+                .then(() => {
+                  window.dispatchEvent(new CustomEvent('uwai:state-changed'));
+                })
+                .catch(() => {});
 
               setActionNotice({
                 type: 'success',
@@ -223,6 +230,7 @@ export const PumpConsole: React.FC = () => {
         )
       );
       fetchPumps();
+      window.dispatchEvent(new CustomEvent('uwai:state-changed'));
     } catch (err: any) {
       setActionNotice({
         type: 'danger',
@@ -252,6 +260,7 @@ export const PumpConsole: React.FC = () => {
         hash: data.audit_hash,
       });
       fetchPumps();
+      window.dispatchEvent(new CustomEvent('uwai:state-changed'));
     } catch (err: any) {
       setActionNotice({
         type: 'danger',
@@ -276,6 +285,7 @@ export const PumpConsole: React.FC = () => {
         hash: data.audit_hash,
       });
       fetchPumps();
+      window.dispatchEvent(new CustomEvent('uwai:state-changed'));
     } catch (err: any) {
       setActionNotice({
         type: 'danger',
@@ -315,6 +325,7 @@ export const PumpConsole: React.FC = () => {
         }),
       });
       fetchPumps();
+      window.dispatchEvent(new CustomEvent('uwai:state-changed'));
     } catch (err: any) {
       console.warn('Failed to simulate conditions:', err.message);
     }
@@ -601,8 +612,22 @@ export const PumpConsole: React.FC = () => {
                 </div>
               </div>
 
-              {/* Step 3.3.3: Prominent Red Emergency Stop Button */}
+              {/* Step 3.3.3: Contextual Ask AI + Prominent Red Emergency Stop Button */}
               <div className="flex items-center space-x-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    openCopilotWithPrompt(
+                      lang === 'bn'
+                        ? `${selectedPump.pump_id} (${selectedPump.zone_name}) পাম্পটি চালানো নিরাপদ কিনা এবং ১২টি ইন্টারলক গেটের অবস্থা কী?`
+                        : `Check 12 hardware safety interlocks and DWASA SOP for ${selectedPump.pump_id} (${selectedPump.zone_name})`
+                    )
+                  }
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#2bd598]/45 bg-[#083423] hover:bg-[#0c4a32] text-[#d8fff0] font-bold text-xs transition cursor-pointer"
+                >
+                  <Bot className="w-3.5 h-3.5 text-[#2bd598]" />
+                  <span>{lang === 'bn' ? 'Ask AI' : 'Ask AI'}</span>
+                </button>
                 {selectedPump.emergency_stop ? (
                   <button
                     onClick={handleResetEStop}

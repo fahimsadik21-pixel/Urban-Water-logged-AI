@@ -28,6 +28,7 @@ class PumpCommandRequest(BaseModel):
     operator_confirmed: bool = False
     timestamp_epoch: int | None = None
     signature: str | None = None
+    source_water_depth_cm: float | None = None
 
 
 class EmergencyStopRequest(BaseModel):

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Cpu,
   Camera,
@@ -14,7 +14,9 @@ import {
   Eye,
   Layers,
   Zap,
+  Bot,
 } from 'lucide-react';
+import { openCopilotWithPrompt } from '../lib/copilot';
 import { DhakaMiniGisMap, type DeviceNodeData } from './DhakaMiniGisMap';
 import { AuthenticatedImage } from './AuthenticatedImage';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -42,6 +44,12 @@ export const IoTCameraFleetView: React.FC = () => {
   });
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [fleetLoading, setFleetLoading] = useState<boolean>(false);
+  const [fleetNotice, setFleetNotice] = useState<string | null>(null);
+  const [cameraLoading, setCameraLoading] = useState<boolean>(false);
+  const [cameraNotice, setCameraNotice] = useState<string | null>(null);
+  const fleetRetryTimerRef = useRef<number | null>(null);
+  const camRetryTimerRef = useRef<number | null>(null);
 
   // Camera & Edge AI state
   const [cameraStreams, setCameraStreams] = useState<any[]>(() => {
@@ -151,13 +159,19 @@ export const IoTCameraFleetView: React.FC = () => {
     };
   }, [sampleNodes, bn]);
 
-  useEffect(() => {
-    Promise.all([
-      apiFetch<any[]>('/api/v1/devices/health').catch(() => []),
-      apiFetch<any>('/api/v1/map/layers').catch(() => null),
-    ])
-      .then(([records, mapLayers]) => {
-        // Fallback coordinate map from map/layers GeoJSON if needed
+  const loadFleetNodes = useCallback(
+    async (attempt = 0) => {
+      if (fleetRetryTimerRef.current !== null) {
+        window.clearTimeout(fleetRetryTimerRef.current);
+        fleetRetryTimerRef.current = null;
+      }
+      setFleetLoading(true);
+      try {
+        const [records, mapLayers] = await Promise.all([
+          apiFetch<any[]>('/api/v1/devices/health'),
+          apiFetch<any>('/api/v1/map/layers').catch(() => null),
+        ]);
+
         const coordsMap = new Map<string, { lat: number; lng: number }>();
         if (mapLayers?.hotspots?.features) {
           for (const f of mapLayers.hotspots.features) {
@@ -169,7 +183,7 @@ export const IoTCameraFleetView: React.FC = () => {
           }
         }
 
-        const nodes: DeviceNodeData[] = (records as any[]).map((item: any) => {
+        const nodes: DeviceNodeData[] = (Array.isArray(records) ? records : []).map((item: any) => {
           let lat = item.latitude !== undefined && item.latitude !== null ? Number(item.latitude) : null;
           let lng = item.longitude !== undefined && item.longitude !== null ? Number(item.longitude) : null;
 
@@ -179,7 +193,10 @@ export const IoTCameraFleetView: React.FC = () => {
             lng = c.lng;
           }
 
-          const batteryNum = typeof item.battery_percent === 'number' ? item.battery_percent : Number.parseFloat(item.battery_percent) || 100;
+          const batteryNum =
+            typeof item.battery_percent === 'number'
+              ? item.battery_percent
+              : Number.parseFloat(item.battery_percent) || 100;
           const isOnline = item.network_status === 'ONLINE';
           const isHealthy = item.health_status === 'HEALTHY' || item.health_status === 'Healthy';
           const hasLowBattery = batteryNum <= 20;
@@ -190,15 +207,18 @@ export const IoTCameraFleetView: React.FC = () => {
             statusCategory = 'OFFLINE';
           } else if (!isHealthy || hasLowBattery || hasQueue) {
             statusCategory = 'WARNING';
-          } else {
-            statusCategory = 'ACTIVE';
           }
 
           const devSeed = item.device_id ? item.device_id.charCodeAt(item.device_id.length - 1) : 7;
           const rssi = -55 - (devSeed % 25);
-          const signalText = item.network_status === 'ONLINE'
-            ? (bn ? `সংযুক্ত (${rssi} dBm)` : `Connected (${rssi} dBm)`)
-            : (bn ? 'সিগন্যাল নেই' : 'No signal');
+          const signalText =
+            item.network_status === 'ONLINE'
+              ? bn
+                ? `সংযুক্ত (${rssi} dBm)`
+                : `Connected (${rssi} dBm)`
+              : bn
+              ? 'সিগন্যাল নেই'
+              : 'No signal';
 
           return {
             nodeId: item.device_id,
@@ -218,26 +238,56 @@ export const IoTCameraFleetView: React.FC = () => {
             statusCategory,
           };
         });
-        setSampleNodes(nodes);
-        try {
-          if (typeof window !== 'undefined' && nodes.length > 0) {
-            sessionStorage.setItem('uwai_fleet_nodes', JSON.stringify(nodes));
-          }
-        } catch {
-          // ignore
-        }
-      })
-      .catch((error) => console.warn('Device health fetch failed:', error));
-  }, []);
 
-  // Fetch camera streams once on mount (avoid repeated network storms when toggling sub-tabs)
-  useEffect(() => {
-    let active = true;
-    apiFetch<any[]>('/api/v1/cameras/streams')
-      .then((data) => {
-        if (!active) return;
+        if (nodes.length > 0) {
+          setSampleNodes(nodes);
+          setFleetNotice(null);
+          try {
+            if (typeof window !== 'undefined') {
+              sessionStorage.setItem('uwai_fleet_nodes', JSON.stringify(nodes));
+            }
+          } catch {
+            // ignore
+          }
+        }
+      } catch (error) {
+        console.warn('Device health fetch failed:', error);
+        if (attempt < 4) {
+          const delayMs = 3500 + attempt * 2500;
+          setFleetNotice(
+            bn
+              ? `ক্লাউড আইওটি সার্ভার সচল হচ্ছে… পুনরায় চেষ্টা (${attempt + 1}/4)`
+              : `Waking up cloud IoT backend… auto-retrying (${attempt + 1}/4)`
+          );
+          fleetRetryTimerRef.current = window.setTimeout(() => {
+            void loadFleetNodes(attempt + 1);
+          }, delayMs);
+        } else {
+          setFleetNotice(
+            bn
+              ? 'আইওটি নোড ডেটা লোড হয়নি — নিচের Refresh বোতামে ক্লিক করুন।'
+              : 'Could not reach IoT fleet API after retries — click Refresh to retry.'
+          );
+        }
+      } finally {
+        setFleetLoading(false);
+      }
+    },
+    [bn]
+  );
+
+  const loadCameraStreams = useCallback(
+    async (attempt = 0) => {
+      if (camRetryTimerRef.current !== null) {
+        window.clearTimeout(camRetryTimerRef.current);
+        camRetryTimerRef.current = null;
+      }
+      setCameraLoading(true);
+      try {
+        const data = await apiFetch<any[]>('/api/v1/cameras/streams');
         if (Array.isArray(data) && data.length > 0) {
           setCameraStreams(data);
+          setCameraNotice(null);
           try {
             if (typeof window !== 'undefined') {
               sessionStorage.setItem('uwai_camera_streams', JSON.stringify(data));
@@ -246,12 +296,40 @@ export const IoTCameraFleetView: React.FC = () => {
             // ignore
           }
         }
-      })
-      .catch((err) => console.warn('Camera streams fetch failed:', err));
+      } catch (err) {
+        console.warn('Camera streams fetch failed:', err);
+        if (attempt < 4) {
+          const delayMs = 3500 + attempt * 2500;
+          setCameraNotice(
+            bn
+              ? `ক্যামেরা স্ট্রিম ও এজ এআই সচল হচ্ছে… পুনরায় চেষ্টা (${attempt + 1}/4)`
+              : `Waking up cloud Camera & Edge AI backend… auto-retrying (${attempt + 1}/4)`
+          );
+          camRetryTimerRef.current = window.setTimeout(() => {
+            void loadCameraStreams(attempt + 1);
+          }, delayMs);
+        } else {
+          setCameraNotice(
+            bn
+              ? 'ক্যামেরা স্ট্রিম লোড হয়নি — নিচের Refresh বোতামে ক্লিক করুন।'
+              : 'Could not load camera streams after retries — click Refresh to retry.'
+          );
+        }
+      } finally {
+        setCameraLoading(false);
+      }
+    },
+    [bn]
+  );
+
+  useEffect(() => {
+    void loadFleetNodes(0);
+    void loadCameraStreams(0);
     return () => {
-      active = false;
+      if (fleetRetryTimerRef.current !== null) window.clearTimeout(fleetRetryTimerRef.current);
+      if (camRetryTimerRef.current !== null) window.clearTimeout(camRetryTimerRef.current);
     };
-  }, []);
+  }, [loadCameraStreams, loadFleetNodes]);
 
   // When inspecting a camera or switching frame index — cancel stale requests
   useEffect(() => {
@@ -409,9 +487,24 @@ export const IoTCameraFleetView: React.FC = () => {
       {/* 2. Sub-Tab 1: IoT Fleet View */}
       {activeSubTab === 'iot' && (
         <div className="p-4 md:p-6 max-w-7xl mx-auto w-full space-y-4">
-          <div>
-            <h3 className="text-base font-bold text-[#eafff3]">{bn ? 'আইওটি সেন্সর বহর' : 'IoT Sensor Fleet'}</h3>
-            <p className="text-xs text-[#8db29f]">{bn ? 'ঢাকা মিউনিসিপ্যাল পরিবেশগত সেন্সিং মেশ' : 'Dhaka Municipal Environmental Sensing Mesh'}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-base font-bold text-[#eafff3]">{bn ? 'আইওটি সেন্সর বহর' : 'IoT Sensor Fleet'}</h3>
+              <p className="text-xs text-[#8db29f]">{bn ? 'ঢাকা মিউনিসিপ্যাল পরিবেশগত সেন্সিং মেশ' : 'Dhaka Municipal Environmental Sensing Mesh'}</p>
+            </div>
+            {(fleetLoading || fleetNotice) && (
+              <div className="flex items-center gap-2 rounded-xl border border-[#2bd598]/35 bg-[#062218] px-3 py-1.5 text-xs text-[#8ceec7]">
+                <RefreshCw className={`w-3.5 h-3.5 text-[#2bd598] ${fleetLoading ? 'animate-spin' : ''}`} />
+                <span>{fleetNotice || (bn ? 'নোড লোড হচ্ছে…' : 'Loading IoT nodes…')}</span>
+                <button
+                  type="button"
+                  onClick={() => void loadFleetNodes(0)}
+                  className="ml-1 rounded-md border border-[#2bd598]/40 bg-[#0b4b34] px-2 py-0.5 text-[11px] font-bold text-white hover:bg-[#106647]"
+                >
+                  {bn ? 'Refresh' : 'Refresh'}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* 6 KPI Cards */}
@@ -639,10 +732,22 @@ export const IoTCameraFleetView: React.FC = () => {
               </p>
             </div>
 
-            {/* Disclaimer pill */}
-            <div className="bg-amber-500/15 border border-amber-400/35 px-3 py-1 rounded-lg text-[11px] text-amber-300 flex items-center gap-1.5 font-semibold">
-              <AlertTriangle className="w-3.5 h-3.5" />
-              <span>{bn ? 'সিন্থেটিক-প্রশিক্ষিত সিমুলেশন মডেল — ফিল্ড ভ্যালিডেটেড নয়।' : 'Synthetic-trained simulation model — not field validated.'}</span>
+            {/* Disclaimer + Refresh */}
+            <div className="flex flex-wrap items-center gap-2">
+              {(cameraLoading || cameraNotice) && (
+                <button
+                  type="button"
+                  onClick={() => void loadCameraStreams(0)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#2bd598]/40 bg-[#0b4b34] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#106647]"
+                >
+                  <RefreshCw className={`w-3 h-3 ${cameraLoading ? 'animate-spin' : ''}`} />
+                  <span>{cameraNotice || (bn ? 'ক্যামেরা লোড হচ্ছে…' : 'Loading streams…')}</span>
+                </button>
+              )}
+              <div className="bg-amber-500/15 border border-amber-400/35 px-3 py-1 rounded-lg text-[11px] text-amber-300 flex items-center gap-1.5 font-semibold">
+                <AlertTriangle className="w-3.5 h-3.5" />
+                <span>{bn ? 'সিন্থেটিক-প্রশিক্ষিত সিমুলেশন মডেল — ফিল্ড ভ্যালিডেটেড নয়।' : 'Synthetic-trained simulation model — not field validated.'}</span>
+              </div>
             </div>
           </div>
 
@@ -910,12 +1015,28 @@ export const IoTCameraFleetView: React.FC = () => {
                       </p>
                     </div>
                   </div>
-                  <button
-                    onClick={() => setInspectingCamera(null)}
-                    className="p-1.5 rounded-lg bg-[#062218] border border-[#133e2d] text-[#8db29f] hover:text-[#eafff3] transition cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openCopilotWithPrompt(
+                          bn
+                            ? `${inspectingCamera.zone_name} (${inspectingCamera.location_id})-এর ক্যামেরা ও সেন্সরে কোনো মিসম্যাচ বা ডেব্রিস সতর্কতা আছে কিনা পরীক্ষা করো`
+                            : `Inspect sensor-vision mismatch, debris alerts, and SOP rules for ${inspectingCamera.zone_name} (${inspectingCamera.location_id})`
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#2bd598]/45 bg-[#083423] text-[#d8fff0] hover:bg-[#0c4a32] text-xs font-bold transition cursor-pointer"
+                    >
+                      <Bot className="w-3.5 h-3.5 text-[#2bd598]" />
+                      <span>{bn ? 'Ask AI' : 'Ask AI'}</span>
+                    </button>
+                    <button
+                      onClick={() => setInspectingCamera(null)}
+                      className="p-1.5 rounded-lg bg-[#062218] border border-[#133e2d] text-[#8db29f] hover:text-[#eafff3] transition cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="p-4 md:p-6 overflow-y-auto space-y-4">

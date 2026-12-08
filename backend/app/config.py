@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import Path
 from pydantic import BaseModel
 
+logger = logging.getLogger(__name__)
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 # Read .env if present into os.environ
@@ -21,8 +23,8 @@ if _env_file.exists():
                     _v = _v.strip().strip("'\"")
                     if _k not in os.environ:
                         os.environ[_k] = _v
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Could not parse .env file: %s", exc)
 
 
 def _env_bool(name: str, default: bool) -> bool:

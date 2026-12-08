@@ -27,6 +27,7 @@ from backend.app.models import (
 )
 from backend.app.services.audit_service import AuditLedgerService
 from backend.app.services.dewatering_asset_service import DewateringAssetService
+from backend.app.services.live_state_sync_service import LiveStateSyncService
 
 router = APIRouter(
     prefix="/operator",
@@ -203,6 +204,18 @@ def triage_citizen_report(
             rep.debris_mentioned = payload.debris_detected
         triage_result_status = "VERIFIED"
 
+        # Closed-loop DB sync: create/update Incident + Telemetry so Live Map, Queue & Copilot update
+        created_inc = LiveStateSyncService.sync_incident_from_verified_report(
+            db=db,
+            rep=rep,
+            loc=loc,
+            actor_name=actor_name,
+            severity=payload.severity_override or rep.reported_severity or "Waterlogged",
+            debris_detected=bool(
+                payload.debris_detected if payload.debris_detected is not None else rep.debris_mentioned
+            ),
+        )
+
         # Auto-schedule Dewatering Job into municipal response queue
         asset = DewateringAssetService.get_asset_by_location(rep.location_id, db)
         is_permanent = loc.pump_available if loc else False
@@ -219,7 +232,7 @@ def triage_citizen_report(
             pump_id=pump_id,
             asset_type=asset_type,
             report_id=report_id,
-            incident_id=rep.incident_id,
+            incident_id=created_inc.incident_id,
             priority_level="P1" if (payload.severity_override or rep.reported_severity) == "Severe" else "P2",
             status="QUEUED",
             crew_id=crew_id,
@@ -319,10 +332,12 @@ def triage_citizen_report(
     )
 
     db.commit()
+    LiveStateSyncService.invalidate_live_caches()
 
     return {
         "success": True,
         "report_id": report_id,
+        "incident_id": rep.incident_id,
         "action": action_upper,
         "triage_status": triage_result_status,
         "dispatched_task_id": dispatched_task_id,

@@ -22,6 +22,7 @@ from backend.app.services.nlp_service import PublicReportNLP
 from backend.app.services.dynamic_credibility_service import DynamicCredibilityService
 from backend.app.services.gemini_service import GeminiVisionService
 from backend.app.services.audit_service import AuditLedgerService
+from backend.app.services.live_state_sync_service import LiveStateSyncService
 from backend.app.api.v1.routes_map import DHAKA_ZONE_BN
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -161,6 +162,7 @@ def submit_public_report(
     )
 
     db.commit()
+    LiveStateSyncService.invalidate_live_caches()
 
     return {
         "report_id": report_id,
@@ -386,6 +388,7 @@ async def submit_public_report_form(
     )
 
     db.commit()
+    LiveStateSyncService.invalidate_live_caches()
 
     return {
         "success": True,

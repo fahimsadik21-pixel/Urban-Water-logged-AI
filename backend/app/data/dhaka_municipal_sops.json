@@ -1,0 +1,101 @@
+[
+  {
+    "sop_id": "SOP-01",
+    "title": "P1 Critical Hospital Route Dewatering Priority",
+    "section": "DWASA-DNCC-DSCC Joint Monsoon Directive §2.1",
+    "agency": "DNCC / DSCC / DWASA Emergency Cell",
+    "category": "priority_response",
+    "tags": ["hospital", "p1", "dmch", "bsmmu", "square", "suhrawardy", "ambulance", "medical", "emergency", "হাসপাতাল"],
+    "content": "Whenever water depth reaches >= 15 cm (Waterlogged) or MCDA Priority Score >= 75 (P1 Immediate) near medical corridors—specifically Dhaka Medical College Hospital (DMCH), BSMMU Shahbagh, Square Hospital (Panthapath / Green Road), and Shaheed Suhrawardy Medical College (Sher-e-Bangla Nagar)—ambulance access corridors must receive immediate mobile dewatering trailer deployment and traffic diversion within 20 minutes. High-risk hospital corridor alerts with lower sensor confidence (<0.60) MUST NOT be suppressed; dispatch urgent field/drone verification immediately."
+  },
+  {
+    "sop_id": "SOP-02",
+    "title": "Permanent Station vs. Mobile Dewatering Trailer Dispatch Criteria",
+    "section": "DWASA Drainage Operations Manual §3.4",
+    "agency": "DWASA Pump Operations",
+    "category": "pump_dispatch",
+    "tags": ["pump", "mobile", "permanent", "m-pump", "trailer", "farmgate", "mirpur", "loc_014", "dispatch", "পাম্প"],
+    "content": "Across the 50 Dhaka monitored hotspots, 17 locations operate fixed 60 L/s Permanent Dewatering Stations (PUMP_xxx, 400V 3-phase grid + standby diesel generator) while 33 locations (including Farmgate LOC_014 -> M-PUMP_014) rely on 40 L/s Mobile Dewatering Trailer Units (M-PUMP_xxx, 45kVA mobile generator). Dispatch mobile trailers only when ultrasonic source depth >= 10 cm (Watch threshold) or predicted rise rate exceeds 4 cm/5min, and verify outfall canal route (e.g., DRN_014 Farmgate Storm Drain -> Begunbari Canal via Panthapath Box Culvert) before starting suction."
+  },
+  {
+    "sop_id": "SOP-03",
+    "title": "12-Gate Deterministic Hardware Safety Interlock Veto Rules",
+    "section": "Cyber-Physical SCADA Control Standard §1.0",
+    "agency": "Electrical & Mechanical Safety Board",
+    "category": "pump_safety",
+    "tags": ["interlock", "safety", "gate", "veto", "85%", "10cm", "thermal", "e-stop", "dry-run", "pipe", "blocked", "stale"],
+    "content": "AI systems are strictly advisory and can NEVER directly actuate a pump or bypass deterministic PLC/SCADA safety gates. Pumping is automatically vetoed if ANY gate fails: (1) Emergency Stop engaged, (2) 3-phase/generator power unavailable, (3) Sensor spike/anomaly flagged without rainfall corroboration, (4) Source water depth < 10.0 cm (Watch threshold), (5) Destination drain level > 85.0% full (minimum 15% free reserve capacity required to prevent downstream backflow), (6) Discharge pipe blockage/overpressure, (7) Dry-run cavitation detected, (8) Motor coil temperature > 85.0°C, (9) Operating mode is Monitor Only or Emergency Stop, (10) Missing HMAC command signature, (11) Stale command age > 300s, or (12) Missing certified human Operator confirmation."
+  },
+  {
+    "sop_id": "SOP-04",
+    "title": "Post-Dewatering Plastic & Solid Debris Conservancy Escalation",
+    "section": "City Conservancy Solid Waste Directive §4.2",
+    "agency": "DNCC & DSCC Waste Conservancy Department",
+    "category": "debris_conservancy",
+    "tags": ["debris", "plastic", "polythene", "garbage", "drain_inlet_blockage", "conservancy", "cleanup", "ময়লা", "প্লাস্টিক", "আবর্জনা"],
+    "content": "When CCTV segmentation (YOLO26n-seg) or Gemini Vision flags `debris` or `drain_inlet_blockage` alongside slow recession (<1.5 cm drain rate over 15 minutes), mechanical pumping alone will recirculate surface runoff. Dispatch a Conservancy Grate-Clearance Crew before or in parallel with mobile pumping to extract single-use polythene, plastic bottles, and construction silt from catch-pit inlets, then record crew closure onto the audit trail."
+  },
+  {
+    "sop_id": "SOP-05",
+    "title": "Cross-Modal Sensor–Vision Drift & Acoustic Loss Verification Protocol",
+    "section": "Hydrological Telemetry Assurance SOP §5.3",
+    "agency": "Urban Flood Telemetry & Edge Vision Cell",
+    "category": "sensor_vision_fusion",
+    "tags": ["sensor", "vision", "mismatch", "conflict", "drift", "acoustic", "occlusion", "yolo", "wls", "ক্যামেরা", "সেন্সর"],
+    "content": "Whenever SensorVisionFusionService detects CONFLICT_VISION_HIGH (camera sees knee/severe waterlogging while ultrasonic WLS reports < 5.0 cm), flag `POTENTIAL_WLS_SENSOR_DRIFT_OR_ACOUSTIC_LOSS` and schedule maintenance to clean spider webs, mud, or foam off the ultrasonic transducer face. Conversely, CONFLICT_SENSOR_HIGH indicates `POTENTIAL_CAMERA_OCCLUSION_OR_LOCALIZED_SUMP_PONDING`. During any cross-modal conflict, lock automatic pump suggestions until human or corroborating evidence verifies actual road depth."
+  },
+  {
+    "sop_id": "SOP-06",
+    "title": "Citizen Report Bilingual Triage & Multi-Factor Credibility Scoring",
+    "section": "Civic Participatory Reporting Protocol §2.4",
+    "agency": "DNCC/DSCC Citizen Command Desk",
+    "category": "citizen_nlp",
+    "tags": ["citizen", "report", "credibility", "bangla", "nlp", "duplicate", "photo", "নাগরিক", "রিপোর্ট"],
+    "content": "All Bangla and English citizen submissions undergo PublicReportNLP extraction and multi-factor DynamicCredibilityService scoring combining GIS location validity, Bangla/English landmark specificity, ultrasonic sensor & rainfall corroboration, off-chain photo SHA-256 visual analysis, and duplicate suppression. Uncorroborated single reports in dry zero-rain intervals enter verification queues rather than triggering pumps."
+  },
+  {
+    "sop_id": "SOP-07",
+    "title": "Power Outage Recovery, IoT Backup Battery & Stale Command Rejection",
+    "section": "Resilient Edge Controller Continuity Standard §6.1",
+    "agency": "SCADA & Telemetry Infrastructure",
+    "category": "power_recovery",
+    "tags": ["battery", "power", "outage", "recovery", "stale", "300s", "backup", "generator", "বিদ্যুৎ"],
+    "content": "A small IoT edge backup battery only sustains ultrasonic sensing, telemetry buffering, and heartbeat communications—it NEVER powers high-capacity dewatering pump motors. Following grid or generator power restoration, the local controller must reject any buffered pump command older than 300 seconds (`COMMAND_EXPIRY_SECONDS`), flush queued offline packets safely, and re-evaluate all 12 hardware safety interlocks from fresh telemetry before permitting pump activation."
+  },
+  {
+    "sop_id": "SOP-08",
+    "title": "Tamper-Evident SHA-256 Audit Ledger & Off-Chain Media Governance",
+    "section": "Municipal Transparency & Audit Regulation §7.0",
+    "agency": "Municipal Audit & Digital Compliance Wing",
+    "category": "audit_ledger",
+    "tags": ["audit", "ledger", "sha-256", "hash", "tamper", "chain", "privacy", "off-chain", "অডিট"],
+    "content": "Every pump command, safety gate veto, debris dispatch, and verified incident state change is appended to the SHA-256 cryptographic hash-chain ledger (`AuditLedgerService`). Raw CCTV footage and citizen photos MUST remain off-chain in local storage; only cryptographic SHA-256 file hashes, timestamps, actor IDs, and deterministic model versions are recorded in the ledger. Any broken `previous_hash` link or payload hash mismatch must trigger an immediate admin integrity alert."
+  },
+  {
+    "sop_id": "SOP-09",
+    "title": "Trunk Drain & Khal Outfall Regulator Capacity Management",
+    "section": "DWASA Outfall Synchronization Directive §3.8",
+    "agency": "DWASA Khal & Regulator Control",
+    "category": "drain_outfall",
+    "tags": ["drain", "khal", "begunbari", "kallyanpur", "dhanmondi", "hatirjheel", "turag", "regulator", "backpressure", "ড্রেন"],
+    "content": "Before discharging high-volume mobile or stationary pump flow into secondary box culverts (e.g., Panthapath Box Culvert -> Begunbari Canal, or Kazipara -> Kallyanpur Retention Basin), operators must verify DLS destination capacity >= 15% free headroom (<= 85% full). If a receiving khal approaches surcharge during Turag/Buriganga high tide, close sluice gates and reroute mobile units or hold surface ponding under traffic warning until downstream regulator pumps drop khal stage."
+  },
+  {
+    "sop_id": "SOP-10",
+    "title": "Rapid Monsoon Surge & Flash Flooding Pre-Positioning SOP",
+    "section": "Monsoon Pre-Alert Matrix §1.5",
+    "agency": "BMD Weather Coordination & DNCC Rapid Unit",
+    "category": "monsoon_surge",
+    "tags": ["rain", "monsoon", "rise", "surge", "rokeya", "mirpur", "farmgate", "green road", "pre-position", "বৃষ্টি"],
+    "content": "When 30-minute cumulative rainfall exceeds 25 mm or ultrasonic water level rises >= 8.0 cm within 5 minutes across low-lying basins (Mirpur-10, Shewrapara-Kazipara Rokeya Sarani, Farmgate, Green Road, Karwan Bazar), escalate zone readiness to Watch/Urgent, pre-stage mobile 40 L/s trailers at elevated parking bays adjacent to hotspots, and place pump station crews on standby before road depth crosses 15 cm."
+  },
+  {
+    "sop_id": "SOP-11",
+    "title": "Public Commuter Road Advisories & Urban Electro-Hazard Safety",
+    "section": "Traffic Police & Civic Warning Guideline §8.1",
+    "agency": "DMP Traffic & City Civic Alert Desk",
+    "category": "civic_advisory",
+    "tags": ["road", "public", "civic", "traffic", "open", "caution", "restricted", "closed", "manhole", "রাস্তা", "যানবাহন"],
+    "content": "Public commuter status maps physical depth to 4 advisories: Normal (<2 cm: Open), Watch (2–10 cm: Caution, reduced speed), Waterlogged (10–25 cm: Restricted for sedans/CNGs/motorbikes), and Severe (>25 cm: Road Closed, ambulance-priority bypass only). Citizens must avoid uncovered manholes, submerged electric poles, and damaged transformer feeders, and submit geotagged depth photos through the Civic Reporting Portal."
+  }
+]

@@ -25,6 +25,7 @@ from backend.app.services.pump_safety import PumpSafetyEngine
 from backend.app.services.audit_service import AuditLedgerService
 from backend.app.services.eta_service import ETACalculator
 from backend.app.services.dewatering_asset_service import DewateringAssetService
+from backend.app.services.live_state_sync_service import LiveStateSyncService
 
 router = APIRouter(
     prefix="/pumps",
@@ -450,6 +451,9 @@ def execute_pump_command(
     loc_id = asset["location_id"]
     state = get_pump_runtime_state(pump_id, loc_id, db)
     state["operating_mode"] = req.operating_mode
+    if req.source_water_depth_cm is not None:
+        state["source_water_depth_cm"] = round(max(0.0, float(req.source_water_depth_cm)), 2)
+        state["is_simulated_override"] = True
 
     now_epoch = int(time.time())
     cmd_epoch = req.timestamp_epoch or now_epoch
@@ -492,6 +496,7 @@ def execute_pump_command(
         )
         .first()
     )
+    sync_info: dict[str, Any] | None = None
     if active_job:
         if req.command.upper() == "START":
             active_job.status = "ACTIVE_PUMPING"
@@ -499,12 +504,21 @@ def execute_pump_command(
             active_job.status = "COMPLETED"
             active_job.completed_at = time.strftime("%Y-%m-%dT%H:%M:%S+06:00")
 
-    # Append to cryptographic tamper-evident Audit Ledger
-    last_audit = db.query(AuditLedger).order_by(AuditLedger.record_id.desc()).first()
-    prev_h = last_audit.current_hash if last_audit else "GENESIS"
-    next_index = db.query(AuditLedger).count() + 1
-    audit_rec = AuditLedgerService.create_audit_record(
-        record_id=f"AUD_{next_index:07d}",
+    if req.command.upper() == "STOP" and state["source_water_depth_cm"] < 12.0:
+        sync_info = LiveStateSyncService.sync_dewatering_progress_for_location(
+            db=db,
+            location_id=loc_id,
+            reported_depth_cm=state["source_water_depth_cm"],
+            pump_id=pump_id,
+            actor="OPERATOR_PERMISSION" if req.operator_confirmed else "AUTOMATIC_CONTROLLER",
+            is_completed=True,
+        )
+
+    db.commit()
+
+    # Thread-safe append to cryptographic tamper-evident Audit Ledger
+    audit_rec = AuditLedgerService.append_block(
+        db=db,
         incident_id=f"INC_{loc_id}",
         event_type=f"PUMP_COMMAND_{req.command.upper()}",
         actor="OPERATOR_PERMISSION" if req.operator_confirmed else "AUTOMATIC_CONTROLLER",
@@ -519,19 +533,19 @@ def execute_pump_command(
             "source_water_depth_cm": state["source_water_depth_cm"],
             "destination_drain_level_percent": state["destination_drain_level_percent"],
         },
-        previous_hash=prev_h,
-        index=next_index,
     )
-    db.add(AuditLedger(**audit_rec))
     if active_job:
         active_job.audit_block_hash = audit_rec["current_hash"]
-    db.commit()
+        db.commit()
+    LiveStateSyncService.invalidate_live_caches()
 
     return {
         "pump_id": pump_id,
         "executed_command": req.command.upper(),
         "pump_state": state["pump_state"],
         "operating_mode": req.operating_mode,
+        "source_water_depth_cm": state["source_water_depth_cm"],
+        "closed_loop_sync": sync_info,
         "safety_audit_hash": audit_rec["current_hash"],
         "status": "SUCCESS",
     }
@@ -552,21 +566,14 @@ def trigger_emergency_stop(
     state["pump_state"] = "OFF"
     state["operating_mode"] = "Emergency Stop"
 
-    # Add audit record
-    last_audit = db.query(AuditLedger).order_by(AuditLedger.record_id.desc()).first()
-    prev_h = last_audit.current_hash if last_audit else "GENESIS"
-    next_index = db.query(AuditLedger).count() + 1
-    audit_rec = AuditLedgerService.create_audit_record(
-        record_id=f"AUD_{next_index:07d}",
+    # Add thread-safe audit record
+    audit_rec = AuditLedgerService.append_block(
+        db=db,
         incident_id=f"INC_{loc_id}",
         event_type="EMERGENCY_MANUAL_STOP_TRIGGERED",
         actor=req.actor,
         payload={"pump_id": pump_id, "location_id": loc_id, "reason": req.reason, "action": "IMMEDIATE_DEPOWER"},
-        previous_hash=prev_h,
-        index=next_index,
     )
-    db.add(AuditLedger(**audit_rec))
-    db.commit()
 
     return {
         "pump_id": pump_id,
@@ -589,21 +596,14 @@ def reset_emergency_stop(pump_id: str, db: Session = Depends(get_db)) -> dict[st
     state["pump_state"] = "OFF"
     state["operating_mode"] = "Operator Permission"
 
-    # Cryptographic Audit Record
-    last_audit = db.query(AuditLedger).order_by(AuditLedger.record_id.desc()).first()
-    prev_h = last_audit.current_hash if last_audit else "GENESIS"
-    next_index = db.query(AuditLedger).count() + 1
-    audit_rec = AuditLedgerService.create_audit_record(
-        record_id=f"AUD_{next_index:07d}",
+    # Thread-safe Cryptographic Audit Record
+    audit_rec = AuditLedgerService.append_block(
+        db=db,
         incident_id=f"INC_{loc_id}",
         event_type="EMERGENCY_STOP_MANUAL_RESET",
         actor="PHYSICAL_SAFETY_INSPECTOR",
         payload={"pump_id": pump_id, "location_id": loc_id, "action": "ESTOP_LATCH_RELEASED", "mode_reverted": "Operator Permission"},
-        previous_hash=prev_h,
-        index=next_index,
     )
-    db.add(AuditLedger(**audit_rec))
-    db.commit()
 
     return {
         "pump_id": pump_id,
@@ -654,6 +654,19 @@ def simulate_pump_conditions(
         if not feasibility["can_pump"]:
             state["pump_state"] = "OFF"
 
+    sync_info = None
+    if req.source_water_depth_cm is not None and loc_id != "UNKNOWN":
+        sync_info = LiveStateSyncService.sync_dewatering_progress_for_location(
+            db=db,
+            location_id=loc_id,
+            reported_depth_cm=state["source_water_depth_cm"],
+            pump_id=pump_id,
+            actor="OPERATOR_SIMULATION",
+            is_completed=state["source_water_depth_cm"] < 10.0,
+        )
+        db.commit()
+    LiveStateSyncService.invalidate_live_caches()
+
     return {
         "pump_id": pump_id,
         "pump_state": state["pump_state"],
@@ -663,4 +676,5 @@ def simulate_pump_conditions(
         "motor_temperature_c": state["motor_temperature_c"],
         "pipe_blocked": state["pipe_blocked"],
         "dry_run_detected": state["dry_run_detected"],
+        "closed_loop_sync": sync_info,
     }

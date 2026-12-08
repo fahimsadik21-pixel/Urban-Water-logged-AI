@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import io
 import json
 import logging
 from typing import Any
@@ -22,6 +23,7 @@ import httpx
 from pydantic import BaseModel, Field
 
 from backend.app.config import settings
+from backend.app.services.copilot_token_optimizer import TokenMetricsTracker
 
 logger = logging.getLogger(__name__)
 
@@ -49,11 +51,30 @@ class GeminiVisionService:
     """Advisory-only multimodal vision intelligence for municipal waterlogging and debris detection."""
 
     MODEL_CANDIDATES = [
-        "gemini-3.1-flash-lite",
-        "gemini-3-flash-preview",
-        "gemini-3.8-flash",
-        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-flash-lite-latest",
     ]
+
+    @staticmethod
+    def _resize_for_vision(image_bytes: bytes, mime_type: str, max_dim: int = 768) -> tuple[bytes, str]:
+        """Downscale large citizen photos before base64 upload to save ~70% Gemini Vision tokens."""
+        try:
+            from PIL import Image
+
+            with Image.open(io.BytesIO(image_bytes)) as im:
+                rgb = im.convert("RGB")
+                w, h = rgb.size
+                if max(w, h) <= max_dim and len(image_bytes) <= 220_000:
+                    return image_bytes, mime_type
+                scale = max_dim / float(max(w, h))
+                if scale < 1.0:
+                    rgb = rgb.resize((max(1, int(w * scale)), max(1, int(h * scale))), Image.Resampling.LANCZOS)
+                buf = io.BytesIO()
+                rgb.save(buf, format="JPEG", quality=82, optimize=True)
+                return buf.getvalue(), "image/jpeg"
+        except Exception as exc:
+            logger.debug("Vision image resize skipped (%s); using original payload.", exc)
+            return image_bytes, mime_type
 
     @classmethod
     def get_api_key(cls) -> str | None:
@@ -88,9 +109,10 @@ class GeminiVisionService:
                 reason="AI analysis unavailable: GEMINI_API_KEY not configured in backend environment.",
             )
 
-        # Call Gemini Vision API
+        # Call Gemini Vision API (downscaled to max 768px to minimize token consumption)
         try:
-            b64_data = base64.b64encode(image_bytes).decode("utf-8")
+            opt_bytes, opt_mime = cls._resize_for_vision(image_bytes, mime_type)
+            b64_data = base64.b64encode(opt_bytes).decode("utf-8")
             prompt_text = (
                 f"You are the municipal flood intelligence assistant for Dhaka City ({location_name}). "
                 "Analyze this image of an urban road or drainage point. "
@@ -114,7 +136,7 @@ class GeminiVisionService:
                             {"text": prompt_text},
                             {
                                 "inlineData": {
-                                    "mimeType": mime_type if mime_type.startswith("image/") else "image/jpeg",
+                                    "mimeType": opt_mime if opt_mime.startswith("image/") else "image/jpeg",
                                     "data": b64_data,
                                 }
                             },
@@ -127,17 +149,24 @@ class GeminiVisionService:
                 },
             }
 
-            # Try candidate models with 8-second timeout
+            # Try candidate models with tight 5.5s timeout
             analysis_dict: dict[str, Any] | None = None
             used_model = ""
+            token_usage: dict[str, int] = {"prompt_tokens": 0, "output_tokens": 0, "total_tokens": 0}
 
-            with httpx.Client(timeout=6.0) as client:
+            with httpx.Client(timeout=11.0) as client:
                 for model_name in cls.MODEL_CANDIDATES:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
                     try:
                         resp = client.post(url, json=payload)
                         if resp.status_code == 200:
                             data = resp.json()
+                            usage = data.get("usageMetadata") or {}
+                            token_usage = {
+                                "prompt_tokens": int(usage.get("promptTokenCount", 0) or 0),
+                                "output_tokens": int(usage.get("candidatesTokenCount", 0) or 0),
+                                "total_tokens": int(usage.get("totalTokenCount", 0) or 0),
+                            }
                             candidate_parts = (
                                 data.get("candidates", [{}])[0]
                                 .get("content", {})
@@ -145,7 +174,6 @@ class GeminiVisionService:
                             )
                             if candidate_parts and "text" in candidate_parts[0]:
                                 text_content = candidate_parts[0]["text"].strip()
-                                # Clean markdown code blocks if present
                                 if text_content.startswith("```"):
                                     text_content = text_content.split("\n", 1)[-1]
                                     if text_content.endswith("```"):
@@ -165,6 +193,12 @@ class GeminiVisionService:
                         continue
 
             if analysis_dict:
+                TokenMetricsTracker.record(
+                    mode="GEMINI_VISION",
+                    prompt_tokens=token_usage["prompt_tokens"],
+                    completion_tokens=token_usage["output_tokens"],
+                    saved_tokens=420 if len(opt_bytes) < len(image_bytes) else 0,
+                )
                 result = {
                     "ai_available": True,
                     "provider": "gemini",
@@ -172,6 +206,7 @@ class GeminiVisionService:
                     "image_sha256": image_hash,
                     "advisory_only": True,
                     "status": "Verified by Gemini Vision AI",
+                    "token_usage": token_usage,
                     **analysis_dict,
                 }
                 _GEMINI_ANALYSIS_CACHE[image_hash] = result
@@ -244,3 +279,74 @@ class GeminiVisionService:
         }
         _GEMINI_ANALYSIS_CACHE[image_hash] = result
         return result
+
+    @classmethod
+    def transcribe_audio_clip(
+        cls,
+        audio_bytes: bytes,
+        mime_type: str = "audio/webm",
+        language: str = "en",
+    ) -> dict[str, Any]:
+        """Transcribe short citizen/operator voice clips cleanly via Gemini audio inlineData."""
+        api_key = cls.get_api_key()
+        if not api_key or not audio_bytes or len(audio_bytes) < 1200:
+            return {"transcript": "", "provider": "unavailable" if not api_key else "silent", "model_name": "none"}
+
+        clean_mime = (mime_type or "audio/webm").split(";")[0].strip().lower()
+        if not clean_mime.startswith("audio/"):
+            clean_mime = "audio/webm"
+
+        b64_audio = base64.b64encode(audio_bytes).decode("utf-8")
+        hint = (
+            "The speaker speaks Bengali (বাংলা), English, or mixed Banglish."
+            if language == "bn"
+            else "The speaker speaks English, Bengali, or mixed Banglish."
+        )
+        prompt = (
+            f"Transcribe verbatim ONLY the human speech clearly audible in this audio. {hint} "
+            "Do NOT guess, hallucinate, or make up any sentence. "
+            "If there is only silence, static, or no clearly spoken human words, respond with exactly: [SILENCE]"
+        )
+        payload = {
+            "contents": [
+                {
+                    "parts": [
+                        {"text": prompt},
+                        {"inlineData": {"mimeType": clean_mime, "data": b64_audio}},
+                    ]
+                }
+            ],
+            "generationConfig": {"temperature": 0.0, "maxOutputTokens": 120},
+        }
+
+        with httpx.Client(timeout=12.0) as client:
+            for model_name in cls.MODEL_CANDIDATES:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+                try:
+                    resp = client.post(url, json=payload)
+                    if resp.status_code != 200:
+                        continue
+                    data = resp.json()
+                    usage = data.get("usageMetadata") or {}
+                    p_tok = int(usage.get("promptTokenCount", 0) or 0)
+                    o_tok = int(usage.get("candidatesTokenCount", 0) or 0)
+                    parts = (data.get("candidates", [{}])[0].get("content", {}).get("parts", []))
+                    text = "".join(p.get("text", "") for p in parts).strip().strip('"\n` ')
+                    if not text or "[SILENCE]" in text.upper():
+                        text = ""
+                    TokenMetricsTracker.record("GEMINI_AUDIO", prompt_tokens=p_tok, completion_tokens=o_tok)
+                    return {
+                        "transcript": text,
+                        "provider": "gemini",
+                        "model_name": model_name,
+                        "token_usage": {
+                            "prompt_tokens": p_tok,
+                            "output_tokens": o_tok,
+                            "total_tokens": p_tok + o_tok,
+                        },
+                    }
+                except Exception as exc:
+                    logger.warning("Audio transcription error on %s: %s", model_name, exc)
+                    continue
+
+        return {"transcript": "", "provider": "unavailable", "model_name": "none"}

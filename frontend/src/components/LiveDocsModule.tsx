@@ -3,7 +3,6 @@ import {
   ShieldCheck,
   Cpu,
   Layers,
-  Activity,
   Users,
   ExternalLink,
   Printer,
@@ -21,6 +20,8 @@ import {
   Share2,
   Sliders,
   Compass,
+  Bot,
+  CloudRain,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { CivicWaterLogo } from './CivicWaterLogo';
@@ -68,7 +69,7 @@ export const LiveDocsModule: React.FC<LiveDocsModuleProps> = ({ onBackToApp }) =
     onlineDevices: 48,
     auditBlocks: 2514,
     aiAccuracy: '95.3%',
-    mcpTools: 3,
+    mcpTools: 6,
     status: 'OPERATIONAL',
   });
 
@@ -79,7 +80,7 @@ export const LiveDocsModule: React.FC<LiveDocsModuleProps> = ({ onBackToApp }) =
         const [incRes, devRes, mcpRes] = await Promise.allSettled([
           apiFetch('/api/v1/incidents/'),
           apiFetch('/api/v1/devices/health'),
-          apiFetch('/api/v1/mcp/manifest'),
+          apiFetch('/api/v1/agent/tools'),
         ]);
 
         if (!isMounted) return;
@@ -95,7 +96,7 @@ export const LiveDocsModule: React.FC<LiveDocsModuleProps> = ({ onBackToApp }) =
           devCount = val.online_nodes || val.total_devices || 48;
         }
 
-        let mcpCount = 3;
+        let mcpCount = 6;
         if (mcpRes.status === 'fulfilled' && mcpRes.value) {
           const mcpVal = mcpRes.value as any;
           if (mcpVal.tools_count) {
@@ -404,8 +405,7 @@ export const LiveDocsModule: React.FC<LiveDocsModuleProps> = ({ onBackToApp }) =
                 Urban Water-logged AI Documentation & Pitch Deck
               </h1>
               <p className="text-xs sm:text-sm text-[#8db29f] mt-1 max-w-3xl leading-relaxed">
-                An AI-powered urban flood intelligence and smart dewatering platform for Dhaka, combining dual IoT sensors,
-                edge CCTV vision, explainable AI, and 12 hardware safety interlocks to protect citizens and critical infrastructure.
+                A Multi-Modal Hybrid AI & Cyber-Physical flood defense platform for Dhaka—combining Gemini Function Calling Copilot (with 11-SOP TF-IDF RAG & SSE trace), ONNX Runtime YOLO26n-seg CCTV vision, HistGradientBoosting XAI & What-If storm forecasting, Open-Meteo live weather, and 12 deterministic hardware safety interlocks.
               </p>
             </div>
 
@@ -480,29 +480,37 @@ export const LiveDocsModule: React.FC<LiveDocsModuleProps> = ({ onBackToApp }) =
               <p className="text-sm text-[#8db29f] mt-1 max-w-3xl leading-relaxed">
                 Rather than waiting for impossible civil excavation, we deploy a high-tech rapid-response layer:
               </p>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-5">
-                <div className="p-4 rounded-xl border border-[#133e2d] bg-[#041911]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mt-5">
+                <div className="p-4 rounded-xl border border-[#2bd598]/40 bg-[#07291c]">
                   <div className="flex items-center gap-2 font-bold text-xs text-[#2bd598]">
-                    <Activity className="w-4 h-4 text-[#2bd598]" /> Dual IoT Telemetry
+                    <Bot className="w-4 h-4 text-[#2bd598]" /> Agentic AI Copilot
                   </div>
-                  <p className="text-xs text-[#8db29f] mt-2">
-                    Ultrasonic water depth sensors paired with rain gauge forecast telemetry update risk profiles every 30-60 seconds.
+                  <p className="text-xs text-[#cbe4d6] mt-2">
+                    Bilingual (বাংলা/Banglish/EN) Gemini Function Calling + 11-SOP TF-IDF RAG + Voice Mic + live SSE tool trace.
                   </p>
                 </div>
                 <div className="p-4 rounded-xl border border-[#133e2d] bg-[#041911]">
                   <div className="flex items-center gap-2 font-bold text-xs text-[#2bd598]">
-                    <Eye className="w-4 h-4 text-[#2bd598]" /> Edge CCTV Vision
+                    <Eye className="w-4 h-4 text-[#2bd598]" /> ONNX & Edge Vision
                   </div>
                   <p className="text-xs text-[#8db29f] mt-2">
-                    YOLOv8-Seg models segment water coverage polygons and identify floating plastic debris obstructing drainage grills.
+                    YOLO26n-seg (`best.onnx` on CPU cloud & PyTorch) segments flood depth masks, debris & drain blockages + Gemini Vision citizen verification.
                   </p>
                 </div>
                 <div className="p-4 rounded-xl border border-[#133e2d] bg-[#041911]">
                   <div className="flex items-center gap-2 font-bold text-xs text-[#2bd598]">
-                    <Cpu className="w-4 h-4 text-[#2bd598]" /> 95.3% Explainable AI
+                    <Cpu className="w-4 h-4 text-[#2bd598]" /> XAI & Storm Forecast
                   </div>
                   <p className="text-xs text-[#8db29f] mt-2">
-                    HistGradientBoosting with SHAP explainability predicts waterlogging severity and prioritizes municipal pump queues.
+                    HistGradientBoosting (95.3% Simulation Benchmark) + What-If Monsoon Impact Forecaster & Pre-Monsoon Drain Clearance.
+                  </p>
+                </div>
+                <div className="p-4 rounded-xl border border-[#133e2d] bg-[#041911]">
+                  <div className="flex items-center gap-2 font-bold text-xs text-[#2bd598]">
+                    <CloudRain className="w-4 h-4 text-[#2bd598]" /> IoT + Live Weather
+                  </div>
+                  <p className="text-xs text-[#8db29f] mt-2">
+                    50 ultrasonic sensor nodes + cross-modal Sensor-Vision Fusion paired with live Open-Meteo Dhaka meteorology.
                   </p>
                 </div>
                 <div className="p-4 rounded-xl border border-[#133e2d] bg-[#041911]">
@@ -510,7 +518,7 @@ export const LiveDocsModule: React.FC<LiveDocsModuleProps> = ({ onBackToApp }) =
                     <ShieldCheck className="w-4 h-4 text-[#2bd598]" /> 12 Safety Interlocks
                   </div>
                   <p className="text-xs text-[#8db29f] mt-2">
-                    AI advises, but 12 local deterministic hardware gates (anti-dry run, thermal, canal capacity) strictly prevent disasters.
+                    AI advises & pre-checks; 12 deterministic PLC/SCADA safety gates + operator confirmation strictly govern pump motors.
                   </p>
                 </div>
               </div>
@@ -605,10 +613,16 @@ export const LiveDocsModule: React.FC<LiveDocsModuleProps> = ({ onBackToApp }) =
                       <td className="p-3 bg-[#0b4b34]/35 font-bold text-[#2bd598] border-l border-r border-[#2bd598]/25">Cryptographic SHA-256 Immutable Ledger</td>
                     </tr>
                     <tr>
+                      <td className="p-3 font-semibold text-[#eafff3]">Agentic Copilot & SOP RAG</td>
+                      <td className="p-3">None (Static PDFs)</td>
+                      <td className="p-3">None (Raw GIS exports)</td>
+                      <td className="p-3 bg-[#0b4b34]/35 font-bold text-[#2bd598] border-l border-r border-[#2bd598]/25">Gemini Function Calling + 11-SOP TF-IDF RAG + 1-Click SITREP</td>
+                    </tr>
+                    <tr>
                       <td className="p-3 font-semibold text-[#eafff3]">Citizen Accessibility</td>
                       <td className="p-3">None</td>
                       <td className="p-3">Complex GIS maps</td>
-                      <td className="p-3 bg-[#0b4b34]/35 font-bold text-[#2bd598] border-l border-r border-[#2bd598]/25">Bilingual (বাংলা & English) Real-time Advisories</td>
+                      <td className="p-3 bg-[#0b4b34]/35 font-bold text-[#2bd598] border-l border-r border-[#2bd598]/25">Bilingual (বাংলা & English) Voice + Instant AI Photo Check</td>
                     </tr>
                   </tbody>
                 </table>
@@ -659,14 +673,14 @@ export const LiveDocsModule: React.FC<LiveDocsModuleProps> = ({ onBackToApp }) =
 
                 <div className="p-4 rounded-xl bg-[#041911] border border-[#133e2d]">
                   <div className="flex items-center gap-2 font-bold text-xs text-[#2bd598] mb-2">
-                    <Cpu className="w-4 h-4 text-[#2bd598]" /> Machine Learning
+                    <Cpu className="w-4 h-4 text-[#2bd598]" /> Multi-Modal AI & ML Stack
                   </div>
                   <ul className="text-xs text-[#8db29f] space-y-1">
-                    <li>• HistGradientBoosting (95.3% acc)</li>
-                    <li>• YOLOv8-Seg (Ultralytics CV)</li>
-                    <li>• PyOD ECOD anomaly detection</li>
-                    <li>• SHAP factor explainability</li>
-                    <li>• Zero cloud token tabular inference</li>
+                    <li>• Gemini Function Calling + Fallback Agent</li>
+                    <li>• TF-IDF Hybrid Word/Char SOP RAG (11 SOPs)</li>
+                    <li>• YOLO26n-seg ONNX Runtime (`best.onnx`)</li>
+                    <li>• HistGradientBoosting (95.3% Simulation Acc)</li>
+                    <li>• Bilingual XAI + Statistical Drift Detector</li>
                   </ul>
                 </div>
 
@@ -747,21 +761,26 @@ export const LiveDocsModule: React.FC<LiveDocsModuleProps> = ({ onBackToApp }) =
                   <div className="text-[#2bd598] font-mono text-xs">▼ Ingestion & Telemetry Processing (30-60s Cadence) ▼</div>
 
                   {/* Layer 2: Intelligence & AI Core */}
-                  <div className="w-full flex justify-between gap-4">
-                    <div className="flex-1 p-3 bg-[#082b1e] border border-sky-400/40 rounded-lg text-center">
+                  <div className="w-full grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div className="p-3 bg-[#082b1e] border border-sky-400/40 rounded-lg text-center">
                       <Cpu className="w-5 h-5 text-sky-400 mx-auto mb-1" />
-                      <span className="font-bold text-xs block text-[#eafff3]">PyOD Anomaly Detector</span>
-                      <span className="text-[10px] text-[#8db29f]">Filters Ultrasonic Spikes</span>
+                      <span className="font-bold text-xs block text-[#eafff3]">Sensor–Vision Fusion</span>
+                      <span className="text-[10px] text-[#8db29f]">Drift & Spike Anomaly Verification</span>
                     </div>
-                    <div className="flex-1 p-3 bg-[#082b1e] border border-sky-400/40 rounded-lg text-center">
+                    <div className="p-3 bg-[#082b1e] border border-sky-400/40 rounded-lg text-center">
                       <Layers className="w-5 h-5 text-sky-400 mx-auto mb-1" />
-                      <span className="font-bold text-xs block text-[#eafff3]">HistGradientBoosting (95.3%)</span>
-                      <span className="text-[10px] text-[#8db29f]">Waterlogging Severity Classifier</span>
+                      <span className="font-bold text-xs block text-[#eafff3]">HistGB XAI & Forecaster</span>
+                      <span className="text-[10px] text-[#8db29f]">Severity + What-If Rain Impact</span>
                     </div>
-                    <div className="flex-1 p-3 bg-[#082b1e] border border-sky-400/40 rounded-lg text-center">
+                    <div className="p-3 bg-[#082b1e] border border-sky-400/40 rounded-lg text-center">
                       <Eye className="w-5 h-5 text-sky-400 mx-auto mb-1" />
-                      <span className="font-bold text-xs block text-[#eafff3]">YOLOv8-Seg Computer Vision</span>
-                      <span className="text-[10px] text-[#8db29f]">Water Polygon & Debris Detection</span>
+                      <span className="font-bold text-xs block text-[#eafff3]">ONNX YOLO26n-seg + Gemini</span>
+                      <span className="text-[10px] text-[#8db29f]">Water Mask, Debris & Blockage</span>
+                    </div>
+                    <div className="p-3 bg-[#082b1e] border border-[#2bd598]/60 rounded-lg text-center">
+                      <Bot className="w-5 h-5 text-[#2bd598] mx-auto mb-1" />
+                      <span className="font-bold text-xs block text-[#eafff3]">Agentic AI Copilot + RAG</span>
+                      <span className="text-[10px] text-[#8db29f]">6 MCP Tools • 11 SOPs • SSE Trace</span>
                     </div>
                   </div>
 
@@ -867,26 +886,38 @@ export const LiveDocsModule: React.FC<LiveDocsModuleProps> = ({ onBackToApp }) =
 
               {/* MCP Tool Manifest */}
               <div className="mt-6 p-4 rounded-xl bg-[#041911] text-white border border-[#133e2d]">
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                   <span className="font-bold text-xs text-[#2bd598]">
-                    🔌 Custom MCP Server: <code>dhaka-flood-safety-mcp</code> (3 Active Tools)
+                    🔌 Agentic MCP & RAG Toolkit: <code>dhaka-flood-safety-mcp</code> (6 Copilot Tools • 3 Stdio MCP Tools)
                   </span>
                   <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-[#34d399] border border-emerald-400/30">
-                    Protocol 2024-11-05 Compliant
+                    Gemini Function Calling + Fallback Ready
                   </span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                   <div className="p-3 bg-[#062218] rounded-lg border border-emerald-500/30">
                     <span className="font-mono text-[#2bd598] block font-bold">1. get_dhaka_flood_hotspots</span>
-                    <span className="text-[11px] text-[#8db29f] mt-1 block">Queries real-time flood depth, severity, and canal reserve across 50 hotspots.</span>
+                    <span className="text-[11px] text-[#8db29f] mt-1 block">Queries real-time depth, ML severity, XAI drivers & P1 hospitals across 50 Dhaka zones.</span>
                   </div>
                   <div className="p-3 bg-[#062218] rounded-lg border border-emerald-500/30">
                     <span className="font-mono text-[#2bd598] block font-bold">2. evaluate_pump_safety_interlocks</span>
-                    <span className="text-[11px] text-[#8db29f] mt-1 block">Evaluates the 12 hardware safety gates before issuing dewatering commands.</span>
+                    <span className="text-[11px] text-[#8db29f] mt-1 block">Evaluates the 12 deterministic hardware safety gates (advisory pre-check only).</span>
                   </div>
                   <div className="p-3 bg-[#062218] rounded-lg border border-emerald-500/30">
                     <span className="font-mono text-[#2bd598] block font-bold">3. verify_tamper_evident_ledger</span>
                     <span className="text-[11px] text-[#8db29f] mt-1 block">Verifies cryptographic SHA-256 chain validity across all audit records.</span>
+                  </div>
+                  <div className="p-3 bg-[#062218] rounded-lg border border-emerald-500/30">
+                    <span className="font-mono text-[#2bd598] block font-bold">4. retrieve_municipal_sop (RAG)</span>
+                    <span className="text-[11px] text-[#8db29f] mt-1 block">TF-IDF hybrid cosine similarity retrieval over 11 DNCC/DSCC/DWASA SOP directives.</span>
+                  </div>
+                  <div className="p-3 bg-[#062218] rounded-lg border border-emerald-500/30">
+                    <span className="font-mono text-[#2bd598] block font-bold">5. detect_sensor_vision_anomalies</span>
+                    <span className="text-[11px] text-[#8db29f] mt-1 block">Corroborates WLS ultrasonic telemetry vs CCTV debris/blockage via Sensor-Vision Fusion.</span>
+                  </div>
+                  <div className="p-3 bg-[#062218] rounded-lg border border-emerald-500/30">
+                    <span className="font-mono text-[#2bd598] block font-bold">6. predict_rainfall_impact</span>
+                    <span className="text-[11px] text-[#8db29f] mt-1 block">What-If monsoon forecaster predicting projected water depth and pump readiness.</span>
                   </div>
                 </div>
               </div>
@@ -932,6 +963,30 @@ export const LiveDocsModule: React.FC<LiveDocsModuleProps> = ({ onBackToApp }) =
                       <td className="p-2.5">/api/v1/audit/ledger</td>
                       <td className="p-2.5 font-sans text-[#cbe4d6]">Retrieve SHA-256 tamper-evident immutable audit chain</td>
                       <td className="p-2.5 font-sans text-[#8db29f]">Admin / Auditor</td>
+                    </tr>
+                    <tr>
+                      <td className="p-2.5 text-sky-400 font-bold">POST</td>
+                      <td className="p-2.5">/api/v1/agent/chat &amp; /chat/stream</td>
+                      <td className="p-2.5 font-sans text-[#cbe4d6]">Agentic AI Copilot (Gemini Function Calling + 11-SOP RAG + SSE Trace)</td>
+                      <td className="p-2.5 font-sans text-[#8db29f]">Authenticated (RBAC)</td>
+                    </tr>
+                    <tr>
+                      <td className="p-2.5 text-[#34d399] font-bold">GET</td>
+                      <td className="p-2.5">/api/v1/agent/ai-status</td>
+                      <td className="p-2.5 font-sans text-[#cbe4d6]">ONNX Vision, HistGB ML, RAG &amp; Open-Meteo Dhaka live weather</td>
+                      <td className="p-2.5 font-sans text-[#8db29f]">Authenticated</td>
+                    </tr>
+                    <tr>
+                      <td className="p-2.5 text-sky-400 font-bold">POST</td>
+                      <td className="p-2.5">/api/v1/agent/forecast &amp; /briefing</td>
+                      <td className="p-2.5 font-sans text-[#cbe4d6]">What-If storm impact simulation &amp; 1-click executive SITREP</td>
+                      <td className="p-2.5 font-sans text-[#8db29f]">Role-Gated</td>
+                    </tr>
+                    <tr>
+                      <td className="p-2.5 text-sky-400 font-bold">POST</td>
+                      <td className="p-2.5">/api/v1/cameras/frames/{'{id}'}/analyze</td>
+                      <td className="p-2.5 font-sans text-[#cbe4d6]">Run ONNX/YOLO26n-seg flood water &amp; debris polygon segmentation</td>
+                      <td className="p-2.5 font-sans text-[#8db29f]">Analyst / Ops / Admin</td>
                     </tr>
                     <tr>
                       <td className="p-2.5 text-[#34d399] font-bold">GET</td>

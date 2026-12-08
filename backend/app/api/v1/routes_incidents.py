@@ -16,6 +16,7 @@ from backend.app.services.incident_lifecycle import IncidentLifecycleManager
 from backend.app.services.audit_service import AuditLedgerService
 from backend.app.services.ml_inference_service import MLInferenceService
 from backend.app.services.pump_safety import PumpSafetyEngine
+from backend.app.services.live_state_sync_service import LiveStateSyncService
 from backend.app.api.v1.routes_map import DHAKA_ZONE_BN
 
 router = APIRouter(
@@ -287,12 +288,9 @@ def actuate_dewatering(
         operator_confirmed=True,
     )
 
-    # Log in tamper-evident audit ledger
-    last_audit = db.query(AuditLedger).order_by(AuditLedger.record_id.desc()).first()
-    prev_h = last_audit.current_hash if last_audit else "GENESIS"
-    next_index = db.query(AuditLedger).count() + 1
-    new_audit = AuditLedgerService.create_audit_record(
-        record_id=f"AUD_{next_index:07d}",
+    # Log in thread-safe tamper-evident audit ledger
+    new_audit = AuditLedgerService.append_block(
+        db=db,
         incident_id=incident_id,
         event_type="ANALYST_PUMP_ACTUATION_SIGNAL",
         actor=actor,
@@ -304,11 +302,7 @@ def actuate_dewatering(
             "command": "START",
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S+06:00"),
         },
-        previous_hash=prev_h,
-        index=next_index,
     )
-    db.add(AuditLedger(**new_audit))
-    db.commit()
 
     return {
         "incident_id": incident_id,
@@ -354,21 +348,14 @@ def escalate_debris_to_admin(
     }
     DEBRIS_TASKS[incident_id] = task_record
 
-    # Log to audit ledger
-    last_audit = db.query(AuditLedger).order_by(AuditLedger.record_id.desc()).first()
-    prev_h = last_audit.current_hash if last_audit else "GENESIS"
-    next_index = db.query(AuditLedger).count() + 1
-    new_audit = AuditLedgerService.create_audit_record(
-        record_id=f"AUD_{next_index:07d}",
+    # Log to thread-safe audit ledger
+    new_audit = AuditLedgerService.append_block(
+        db=db,
         incident_id=incident_id,
         event_type="DEBRIS_ESCALATED_TO_ADMIN",
         actor=actor,
         payload=task_record,
-        previous_hash=prev_h,
-        index=next_index,
     )
-    db.add(AuditLedger(**new_audit))
-    db.commit()
 
     return {
         "status": "SUCCESS",
@@ -407,7 +394,7 @@ def dispatch_cleanup_crew(
 
     task["cleanup_dispatched"] = True
     task["status"] = "CREW_DISPATCHED"
-    task["dispatched_at"] = time.strftime("%Y-%m-%dT%H:%M:%S+06:00"),
+    task["dispatched_at"] = time.strftime("%Y-%m-%dT%H:%M:%S+06:00")
     task["dispatched_by"] = actor
     task["crew_id"] = payload.crew_id
     task["contractor"] = payload.contractor
@@ -415,21 +402,14 @@ def dispatch_cleanup_crew(
     task["instructions"] = payload.instructions
     DEBRIS_TASKS[incident_id] = task
 
-    # Log to audit ledger
-    last_audit = db.query(AuditLedger).order_by(AuditLedger.record_id.desc()).first()
-    prev_h = last_audit.current_hash if last_audit else "GENESIS"
-    next_index = db.query(AuditLedger).count() + 1
-    new_audit = AuditLedgerService.create_audit_record(
-        record_id=f"AUD_{next_index:07d}",
+    # Log to thread-safe audit ledger
+    new_audit = AuditLedgerService.append_block(
+        db=db,
         incident_id=incident_id,
         event_type="MUNICIPAL_CLEANUP_CREW_DISPATCHED",
         actor=actor,
         payload=task,
-        previous_hash=prev_h,
-        index=next_index,
     )
-    db.add(AuditLedger(**new_audit))
-    db.commit()
 
     return {
         "status": "SUCCESS",
@@ -466,27 +446,32 @@ def transition_incident_state(
 
     # Update database
     inc.lifecycle_state = req.new_state
+    sync_info = None
+    if req.new_state in {"Resolved", "Field Verified", "Audited"}:
+        sync_info = LiveStateSyncService.sync_dewatering_progress_for_location(
+            db=db,
+            location_id=inc.location_id,
+            reported_depth_cm=2.0,
+            pump_id="LIFECYCLE_CLEAR",
+            actor=req.actor,
+            is_completed=True,
+        )
 
-    # Add audit record
-    last_audit = db.query(AuditLedger).order_by(AuditLedger.record_id.desc()).first()
-    prev_h = last_audit.current_hash if last_audit else "GENESIS"
-    next_index = db.query(AuditLedger).count() + 1
-    new_audit = AuditLedgerService.create_audit_record(
-        record_id=f"AUD_{next_index:07d}",
+    db.commit()
+    new_audit = AuditLedgerService.append_block(
+        db=db,
         incident_id=incident_id,
         event_type=f"STATE_TRANSITION_TO_{req.new_state.upper()}",
         actor=req.actor,
         payload=transition_record,
-        previous_hash=prev_h,
-        index=next_index,
     )
-    db.add(AuditLedger(**new_audit))
-    db.commit()
+    LiveStateSyncService.invalidate_live_caches()
 
     return {
         "incident_id": incident_id,
         "previous_state": transition_record["previous_state"],
         "new_state": inc.lifecycle_state,
+        "closed_loop_sync": sync_info,
         "audit_hash": new_audit["current_hash"],
         "status": "SUCCESS",
     }
