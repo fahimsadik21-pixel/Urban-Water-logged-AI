@@ -1,5 +1,85 @@
 # Urban Water-logged AI Project Checkpoint
 
+Last updated: 2026-12-09 03:39, Asia/Dhaka
+
+Checkpoint ID: `CP-070-README-UPDATED-AND-PUSHED`
+
+## Current Phase and Step
+
+Phase 3 Documentation Update — Rewrote root `README.md` with up-to-date live Vercel/Render links, full Hybrid AI + Token Optimization + Closed-Loop Sync + Hybrid Voice architecture table & Mermaid diagram, accurate verified metrics (`102 passed`, `vite build 1.47s`, `20` CSVs / `1,214,992` rows, `2,628+` audit blocks), relative GitHub links, and strict `Simulation Benchmark` / 12-gate safety disclosures; committed and pushed cleanly to `origin/main`.
+
+## Resume From Here
+
+1. Repo documentation (`README.md`) is live on GitHub `main`. Optional future step: deploy Render backend in a US region (`Oregon` / `Ohio`) if live cloud Gemini API calls (`gemini-3.5-flash-lite`) are desired without regional `HTTP 400` fallback.
+
+---
+
+# Urban Water-logged AI Project Checkpoint (Previous)
+
+Last updated: 2026-12-09 02:38, Asia/Dhaka
+
+Checkpoint ID: `CP-069-CLOUD-GEMINI-GEO-DIAGNOSED`
+
+## Current Phase and Step
+
+Phase 3 Cloud Gemini Geo-Block Diagnosis — Verified commit `fc0a811` is live on Render (`https://urban-water-logged-ai-backend.onrender.com`). Confirmed `GEMINI_API_KEY` is valid and loaded on Render (`gemini_configured: True`), and exact Google API response from Render's server is `HTTP 400 User location is not supported for the API use.` (affecting both `/agent/chat` and `/agent/transcribe`). Meanwhile `Deterministic-Edge-Orchestrator`, `onnxruntime-cpu`, `HistGradientBoosting`, `IoT Fleet`, `Cameras`, `Map`, and `Audit Ledger` are all operational `200 OK` on Render + Vercel, and live `gemini-3.5-flash-lite` works `200 OK` from Bangladesh localhost (`http://127.0.0.1:8080`).
+
+## Resume From Here
+
+1. To enable live cloud Gemini calls on Render without fallback, create a Render Web Service in a Google-supported US region (`Oregon (US West)` or `Ohio (US East)`) using the existing GitHub repo + `render.yaml` and `GEMINI_API_KEY`, then update `vercel.json` and `frontend/src/lib/api.ts` with the new US `.onrender.com` URL.
+
+---
+
+# Urban Water-logged AI Project Checkpoint (Previous)
+
+Last updated: 2026-12-09 02:32, Asia/Dhaka
+
+Checkpoint ID: `CP-068-GEMINI-ENV-STRIP-AND-DIAGNOSTIC-PUSHED`
+
+## Current Phase and Step
+
+Phase 3 Cloud Gemini Troubleshooting — Confirmed Render restarted after the user saved `GEMINI_API_KEY` (`token_economy` reset to `0`, `gemini_configured: True`), yet Render (`3020f37`) still hit fast fallback on `/agent/chat` (`1300 ms`) and `provider: unavailable` on `/agent/transcribe`. Pushed commit `fc0a811` to `origin/main` stripping whitespace/quotes from `os.getenv("GEMINI_API_KEY")` and exposing safe non-secret `last_gemini_status` in `ai-status` (`token_economy`). Observed Render is not auto-deploying commits until manually triggered (`last_gemini_status` key not yet live on Render).
+
+## Resume From Here
+
+1. User triggers **Manual Deploy -> Deploy latest commit (`fc0a811`)** on Render Dashboard (and/or switches `GEMINI_API_KEY` to a standard `AIza...` Google AI Studio key if `AQ.` key returns `400`/`403` from Render datacenter IP), then verifies `/api/v1/agent/ai-status` shows `last_gemini_status: "OK (gemini-3.5-flash-lite)"`.
+
+---
+
+# Urban Water-logged AI Project Checkpoint (Previous)
+
+Last updated: 2026-12-09 02:20, Asia/Dhaka
+
+Checkpoint ID: `CP-067-RENDER-AND-VERCEL-VERIFIED`
+
+## Current Phase and Step
+
+Phase 3 Production Cloud Verification — Confirmed both Render (`https://urban-water-logged-ai-backend.onrender.com`, `103` OpenAPI routes) and Vercel (`https://urban-water-logged-ai.vercel.app`) are live on commit `3020f37`. Verified `onnxruntime-cpu` vision segmentation, `50` IoT nodes, `48` camera streams, JPEG frames, `12` safety gates, tamper-evident audit verification (`valid=True`), map layers (`50`), and `0`-token semantic cache hits (`201.4 ms`) end-to-end across production.
+
+## Production Check Results
+
+- **Render OpenAPI**: `103` paths (`Has /agent: True`, `Has /transcribe: True`).
+- **Vercel -> Render End-to-End (`HTTP 200`)**:
+  - `/health`: `200`, `/api/v1/auth/login`: `200`
+  - `/api/v1/agent/ai-status`: `onnxruntime-cpu` (`waterlogging_yolo26n_seg-1.0`), `primary_model: gemini-3.5-flash-lite`, `authorized_tools_count: 6`, `sop_rag_chunks: 11`, `safety_interlocks_active: 12`
+  - `/api/v1/devices/health`: `200` (`50` nodes)
+  - `/api/v1/cameras/streams`: `200` (`48` cameras)
+  - `/api/v1/cameras/frames/FRM_LOC_001_04/image`: `200` (`92,050` bytes JPEG)
+  - `/api/v1/cameras/frames/FRM_LOC_001_04/analyze`: `200` (`onnxruntime-cpu`)
+  - `/api/v1/audit/verify`: `200` (`valid: True`)
+  - `/api/v1/map/layers`: `200` (`50` locations)
+  - `/api/v1/agent/chat`: repeat hit `201.4 ms` (`cached: True`, `SEMANTIC_CACHE_ZERO_TOKEN`)
+- **Action Needed for Live Cloud Gemini (`GEMINI_API_KEY`)**:
+  - `gemini_configured` is `True` on Render, yet live `/agent/chat` fell back to `Deterministic-Edge-Orchestrator` (`5.5s`) and `/agent/transcribe` returned `provider: unavailable`, indicating Render currently holds an expired/non-working `GEMINI_API_KEY` from an earlier deploy. Replacing `GEMINI_API_KEY` in Render Dashboard -> Environment with the verified working local `.env` key (`AQ.Ab8...oLA`, no quotes) will activate live `gemini-3.5-flash-lite` on production.
+
+## Resume From Here
+
+1. User updates `GEMINI_API_KEY` on Render Dashboard to match local `.env` and re-verifies `/api/v1/agent/chat` returning `mode=GEMINI_AGENT` cleanly in production.
+
+---
+
+# Urban Water-logged AI Project Checkpoint (Previous)
+
 Last updated: 2026-12-09 02:05, Asia/Dhaka
 
 Checkpoint ID: `CP-066-IOT-COLD-START-FIX-AND-PRODUCTION-PUSH`

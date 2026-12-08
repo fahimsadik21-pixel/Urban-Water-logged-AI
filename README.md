@@ -1,233 +1,208 @@
 # Urban Water-logged AI
 
-[![Tests](https://img.shields.io/badge/pytest-38%2F38%20PASS-brightgreen.svg)](file:///backend/tests/)
-[![Build](https://img.shields.io/badge/vite%20build-PASS%20(983ms)-blue.svg)](file:///frontend/dist/)
-[![Benchmark](https://img.shields.io/badge/benchmark-Simulation%20Benchmark-amber.svg)](file:///docs/HONEST_LIMITATIONS.md)
-[![Pilot City](https://img.shields.io/badge/pilot-Dhaka%2C%20Bangladesh-red.svg)](file:///PROJECT_PHASES.md)
-[![License](https://img.shields.io/badge/license-MIT-purple.svg)](LICENSE)
+[![Tests](https://img.shields.io/badge/pytest-102%2F102%20PASS-brightgreen.svg)](backend/tests/)
+[![Build](https://img.shields.io/badge/vite%20build-PASS%20(1.47s)-blue.svg)](frontend/)
+[![Safety](https://img.shields.io/badge/safety-12--Gate%20Interlocks-emerald.svg)](docs/ARCHITECTURE.md)
+[![Benchmark](https://img.shields.io/badge/data-Simulation%20Benchmark-amber.svg)](docs/HONEST_LIMITATIONS.md)
+[![Pilot City](https://img.shields.io/badge/pilot-Dhaka%2C%20Bangladesh-red.svg)](PROJECT_PHASES.md)
 
-> **City-adaptive, uncertainty-aware urban waterlogging detection, response-prioritization, and smart-dewatering SaaS prototype designed for Dhaka, Bangladesh.**
+> **City-adaptive, uncertainty-aware urban waterlogging intelligence, bilingual Agentic AI operations copilot, real-time ONNX computer vision, and safety-interlocked smart dewatering platform engineered for Dhaka, Bangladesh.**
+
+---
+
+## Live Production Deployment
+
+| Surface | URL | Notes |
+|---|---|---|
+| **Web Platform (Frontend)** | [urban-water-logged-ai.vercel.app](https://urban-water-logged-ai.vercel.app) | React + Vite + Tailwind CSS + Leaflet GIS + Voice AI |
+| **Interactive Pitch & Docs** | [urban-water-logged-ai.vercel.app/docs](https://urban-water-logged-ai.vercel.app/docs) | Live stats, hybrid AI stack, architecture & API explorer |
+| **FastAPI Backend & OpenAPI** | [urban-water-logged-ai-backend.onrender.com/docs](https://urban-water-logged-ai-backend.onrender.com/docs) | 103 REST/SSE endpoints, MCP server & SQLite ledger |
+
+> [!NOTE]
+> **Cloud Gemini Geo Note:** Depending on the hosting region selected for Render's datacenter IP, Google Gemini Developer API free tier may return `HTTP 400 User location is not supported for the API use` on `/agent/chat` and `/agent/transcribe`, automatically switching seamlessly to the local **0-token `Deterministic-Edge-Orchestrator`**. Running in a US Render region (`Oregon` / `Ohio`) or locally in supported regions enables live `gemini-3.5-flash-lite` Function Calling & Voice Transcription end-to-end.
 
 ---
 
 ## 1. Executive Summary
 
-Every monsoon season, Dhaka faces crippling urban waterlogging. The fundamental breakdown is not just rainfall volume, but uncoordinated and blind response:
-- Single-sensor false alarms cause premature deployments.
-- Dewatering pumps run dry, cavitate, and burn out motor stators.
-- Water is pumped blindly into already overflowing storm canals, causing reverse backflow flooding.
-- Hospital arterial routes (e.g. DMCH, Square Hospital, Suhrawardy) are choked without prioritized dispatch.
+Every monsoon season, Dhaka faces severe urban waterlogging. The operational breakdown is not just rainfall intensity, but blind and uncoordinated response:
+- Single-sensor noise triggers false emergency dispatches.
+- High-capacity dewatering pumps risk dry-running cavitation or motor stator burnout (`> 85°C`).
+- Water is pumped blindly into already surcharged storm drains (`> 85%` capacity), causing reverse backflow flooding.
+- Priority hospital corridors (**DMCH**, **BSMMU**, **Square Hospital**, **Suhrawardy**) lack quantified dispatch ordering.
 
-**Urban Water-logged AI** solves this through an end-to-end multi-tier architecture:
-1. **Edge IoT Sensing**: 50 monitored Dhaka hotspots with a 5-mode adaptive monitoring cadence and 12V 7Ah backup battery subsystem.
-2. **Deterministic Safety Interlocks**: 8 local hardware safety gates ensuring pumps never run dry, overheat, or flood full canals, independent of cloud connectivity.
-3. **Multi-Source Evidence Fusion**: Cross-corroborating ultrasonic depth sensors, CCTV computer vision, and bilingual Bangla/English citizen reports.
-4. **Operations Command Center**: 6-factor MCDA composite priority ranking (P1–P4) with 3 separate confidence gauges (Model Confidence, Evidence Corroboration, Data Quality).
-5. **Tamper-Evident Accountability**: Sequential SHA-256 cryptographic audit ledger linking all sensor readings, state changes, and operator commands.
+**Urban Water-logged AI** addresses these challenges with a 5-layer **Hybrid Edge + Cloud AI** and deterministic cyber-physical safety architecture:
+
+1. **Agentic AI Operations Copilot (EN / বাংলা / Banglish + Voice):** Live SSE-streaming Gemini Function Calling (`gemini-3.5-flash-lite`) paired with **6 live DB/ML/RAG tools**, **11 municipal SOP directives (TF-IDF RAG)**, strict role isolation (`civic` vs `operator`/`analyst`/`admin`), output safety guardrails, and a **0-token deterministic edge fallback**.
+2. **5-Layer Token Optimization Engine:** Tool payload compaction, 60-second normalized `SemanticQueryCache` (`0` tokens on repeat hits), deterministic `ZERO_TOKEN_EDGE_FASTPATH` for ledger audits, `768px` Pillow JPEG downscaling for Vision uploads, and live `usageMetadata` observability in `/api/v1/agent/ai-status`.
+3. **Edge AI Vision (`waterlogging_yolo26n_seg` via ONNX Runtime):** CPU-ready `best.onnx` (`13.02 MB`) running across 50 Dhaka surveillance nodes for shallow/knee/severe flood segmentation, floating debris, and drain inlet blockages, fused with ultrasonic Water Level Sensors (WLS).
+4. **Closed-Loop Real-Time Operations Sync:** Citizen report verification (`VERIFY_AND_CREATE_INCIDENT`) creates active incidents, telemetry, and dewatering jobs across the live map, priority queue, public advisories, and Copilot; pump dewatering completion (`<= 4.0 cm`) automatically resolves incidents and turns affected corridors green (`Normal` / `Open`).
+5. **12-Gate Deterministic Safety & Tamper-Evident Audit Ledger:** Hardware-enforced safety interlocks ensure AI stays strictly advisory and never directly starts a physical pump, while a thread-safe sequential SHA-256 hash chain records every telemetry mutation, triage action, and pump command (`2,628+` verified blocks).
 
 ---
 
-## 2. Project Architecture
+## 2. Hybrid AI & Engineering Architecture
+
+| AI / Engineering Component | Implementation | Key Metric / Capability |
+|---|---|---|
+| **Agentic Copilot Orchestrator** | Gemini `gemini-3.5-flash-lite` Function Calling + `Deterministic-Edge-Orchestrator` | 6 RBAC-scoped tools, live Queue SSE trace, bilingual EN/BN/Banglish auto-mirroring |
+| **Token Economy Engine** | Compaction, 60s `SemanticQueryCache`, Edge fast-path, Output Guardrail, 768px Vision resize | Tracked live via `TokenMetricsTracker` (`usageMetadata` + Edge savings %) |
+| **Hybrid Voice Dictation** | `useVoiceDictation` hook (`Web Speech API` interim live text + `MediaRecorder` -> `/api/v1/agent/transcribe`) | Works across Chrome, Edge, Brave & Firefox with silence guard |
+| **SOP Policy Grounding (RAG)** | Local scikit-learn TF-IDF Retriever (`dhaka_municipal_sops.json`) | 11 DNCC / DSCC / DWASA emergency response SOPs |
+| **Edge Computer Vision** | Custom `yolo26n-seg` exported to `best.onnx` (`onnxruntime-cpu`) + Pillow | 6 segmentation classes across 500 `640×640` Dhaka CCTV benchmark frames (`Simulation Benchmark`) |
+| **Tabular Flood & XAI Engine** | `HistGradientBoostingClassifier` + Bilingual Feature Attributions | `95.26%` accuracy, `0.9255` macro-F1 (`Simulation Benchmark` on 1.21M-row dataset) |
+| **Monsoon What-If Forecaster** | Open-Meteo real-time Dhaka weather (10m TTL cache) + runoff balance + ML projection | Interactive `0–150 mm/h` storm simulator + 1-click Command SITREP briefing |
+| **Protocol Interoperability** | Built-in Model Context Protocol (`MCP`) JSON-RPC server + SSE stream | 3 read-only/advisory MCP tools + 6 Copilot tools |
 
 ```mermaid
 flowchart TD
-    subgraph Edge["Edge Tier (50 Dhaka Monitored Hotspots)"]
-        Sensors["Ultrasonic Sensors + Rain Gauges"]
-        Battery["12V 7Ah SLA Battery (84 Wh)"]
-        Cameras["CCTV Streams (RTSP / DVR Hubs)"]
+    subgraph Edge["Edge & Field Tier (50 Dhaka Locations)"]
+        Sensors["Ultrasonic WLS + Rain Gauges (5-Mode Adaptive Cadence)"]
+        Battery["12V 7Ah SLA Backup (Sensors & Modem Only)"]
+        Cameras["48 CCTV Streams (RTSP IP / Analog DVR) + Citizen Photos"]
     end
 
-    subgraph Controller["Local Controller & Hardware Safety Interlocks"]
-        FIFO["Non-Volatile FIFO Buffer (1,000 Records)"]
-        SafetyGates["8 Deterministic Hardware Safety Gates"]
-        Pumps["3-Phase Dewatering Pumps (15-37 kW)"]
-        EStop["Physical Hard Emergency Stop Latch"]
+    subgraph Controller["Deterministic Safety & Closed-Loop Sync"]
+        Interlocks["12 Hardware Safety Interlocks (Dry-Run, 85°C Thermal, 85% Drain Cap, Stale Cmd)"]
+        Pumps["17 Permanent + 33 Mobile Dewatering Units"]
+        Sync["LiveStateSyncService (Citizen Verify <-> Map <-> Pump Drain <-> Advisories)"]
     end
 
-    subgraph Core["FastAPI Intelligence Core"]
-        ML["HistGradientBoosting Classifier (95.26% Acc)"]
-        NLP["Bilingual Bangla/English NLP Engine"]
-        MCDA["6-Factor MCDA Priority Engine (P1-P4)"]
-        Audit["SHA-256 Cryptographic Hash Chain"]
+    subgraph AI["Hybrid AI Intelligence & Token Optimizer"]
+        Copilot["Agentic Copilot (Gemini 3.5 Flash Lite + 0-Token Edge Fallback + 11-SOP RAG)"]
+        TokenOpt["Token Economy (Payload Compaction, 60s Semantic Cache, Guardrails)"]
+        ONNX["ONNX Runtime yolo26n-seg (best.onnx) + Sensor-Vision Fusion"]
+        ML["HistGradientBoostingClassifier + XAI + Open-Meteo What-If Forecaster"]
+        Audit["Thread-Safe SHA-256 Tamper-Evident Audit Ledger"]
     end
 
-    subgraph UI["React + Vite SaaS Web Presentation Tier"]
-        Map["Dhaka Live Operations Map (Leaflet)"]
-        Queue["Operations Command Center & Response Queue"]
-        Console["Smart Dewatering Pump Console"]
-        Public["Citizen Reporting & Road Passability"]
-        Sim["1-Click Hackathon Simulation Center"]
+    subgraph UI["React + Vite SaaS Workspace"]
+        Map["Dhaka Live GIS Map (Leaflet)"]
+        Ops["Priority Queue (P1-P4) & Command Overview"]
+        Console["Smart Pump Console + E-Stop"]
+        Fleet["Resilient IoT & Camera Fleet (Auto-Retry)"]
+        Public["Citizen Reporting Portal + Hybrid Voice + Live Road Advisories"]
     end
 
-    Sensors --> Controller
-    Battery --> Controller
-    Cameras --> Core
-    Controller --> SafetyGates
-    SafetyGates --> Pumps
-    EStop --> Pumps
-    Controller <--> Core
-    Core --> UI
+    Sensors --> Interlocks
+    Battery --> Sensors
+    Cameras --> ONNX
+    Interlocks --> Pumps
+    Pumps --> Sync
+    Sync --> Audit
+    Copilot <--> TokenOpt
+    Copilot --> Sync
+    ONNX --> Copilot
+    ML --> Copilot
+    Sync --> UI
+    Copilot --> UI
 ```
 
 ---
 
-## 3. Quickstart & Single-Command Launch
+## 3. Quickstart & Local Development
 
-### Option 1: 1-Click Launch (Recommended for Demonstration)
-Double-click `run_demo.bat` or run in Command Prompt:
-```cmd
-run_demo.bat
+### Prerequisites
+- **Python 3.12+** (`requirements.txt`: FastAPI, Uvicorn, SQLAlchemy, scikit-learn, ONNX Runtime, Pillow, httpx)
+- **Node.js 20+** and **npm** (React 19, TypeScript, Vite 8, Tailwind CSS v4)
+
+### 1. Environment Setup (Optional for Live Cloud LLM)
+Create a root `.env` file (excluded from git via `.gitignore`):
+```env
+GEMINI_API_KEY=your_google_ai_studio_key
 ```
-Or via PowerShell:
+*(If `GEMINI_API_KEY` is omitted, the Copilot automatically operates in **0-token `Deterministic-Edge-Orchestrator`** mode with full database, ML, ONNX Vision, and 11-SOP RAG grounding.)*
+
+### 2. Run Locally (Backend + Frontend)
+**Backend (Port 8000):**
 ```powershell
-.\start.ps1
+pip install -r requirements.txt
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 ```
-This script automatically:
-1. Verifies Python 3.14 and SQLite database seeding.
-2. Verifies the production React frontend build in `frontend/dist/`.
-3. Launches your default browser at **`http://127.0.0.1:8000/app/`**.
-4. Starts the unified FastAPI backend serving all 18 REST endpoints and static assets.
-
-### Option 2: Manual Development Mode
-**Backend Terminal**:
-```bash
-py -3.14 -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
-```
-**Frontend Development Terminal (Vite Hot-Reload)**:
-```bash
+**Frontend (Port 8080, proxying `/api` and `/health` to `:8000`):**
+```powershell
 cd frontend
-npm.cmd run dev
+npm.cmd install
+npm.cmd run dev -- --port 8080 --host 127.0.0.1
 ```
-Open **`http://localhost:5173/`** for hot-reloading development or **`http://127.0.0.1:8000/app/`** for production mount.
+Open **`http://127.0.0.1:8080/`** in your browser (or `run_demo.bat` / `.\start.ps1` for unified launch).
 
-### Local Simulation Accounts
+### Local Simulation RBAC Accounts
 
-| Portal | Username | Default local password | Access |
+| Portal | Username | Default Password | Access Scope |
 |---|---|---|---|
-| Civic | `civic` | `CivicDemo#2026` | Reporting and road advisories |
-| Operations | `analyst` | `AnalystDemo#2026` | Read-only incident, device and audit analysis |
-| Operations | `operator` | `OperatorDemo#2026` | Operations plus pump/device controls |
-| Admin | `admin` | `AdminDemo#2026` | User governance and full simulation access |
+| **Civic** | `civic` | `CivicDemo#2026` | Bilingual reporting, photo/voice upload, sanitized road passability & Civic Copilot (3 tools) |
+| **Operations** | `analyst` | `AnalystDemo#2026` | Read-only incident analytics, XAI, cameras, ledger verification & Copilot (6 tools) |
+| **Operations** | `operator` | `OperatorDemo#2026` | Operations + Citizen triage, pump commands, E-Stop & full Copilot (6 tools) |
+| **Admin** | `admin` | `AdminDemo#2026` | User governance, debris crew dispatch, audit oversight & full simulation sandbox |
 
-These are local hackathon credentials seeded only when `DEMO_CREDENTIALS_ENABLED=true`. Change them in `.env` and set `AUTH_COOKIE_SECURE=true` before any shared HTTPS deployment. Civic users can also self-register from the Civic portal.
-
----
-
-## 4. Key Platform Features
-
-### 4.1 Dhaka Live Operations Map (Sub-Phase 3.1)
-- Centered on authentic Dhaka coordinates `(23.777176, 90.399452)`.
-- 50 historical waterlogging hotspots with color-coded severity markers (Normal, Watch, Waterlogged, Severe).
-- 30 critical infrastructure markers (DMCH, BSMMU, Square, Suhrawardy, Fire HQ, DU, BUET).
-- 15 drainage channels (Kallyanpur Khal, Rampura Khal, Hatirjheel, Begunbari, Dholai Khal).
-- Layer filter bar with instant toggles for hospitals, canals, pumps, and severity bands.
-
-### 4.2 Operations Command Center & Response Queue (Sub-Phase 3.2)
-- **MCDA-Ranked Response Queue**: P1 (Critical) to P4 (Low) list ordered by composite priority score.
-- **Hospital Impact Badges**: Prominently highlights medical corridors (e.g. 🏥 *DMCH Route Impacted*).
-- **⚠️ Urgent Field Verification Needed**: Proactively flags high-risk incidents with limited confidence.
-- **3-Tier Uncertainty-Aware Gauges**:
-  1. *Model Confidence* (calibrated gradient booster: 91%).
-  2. *Evidence Corroboration* (cross-stream sensor agreement: 88%).
-  3. *Data Quality* (freshness & telemetry signal integrity: 95%).
-- **Estimated Water Depth Interval**: Reports realistic uncertainty bounds (e.g. `19.2 – 24.8 cm`).
-- **Explainability Card**: AI reasoning breakdown citing specific data streams and elevation.
-- **Finite State Machine Controller**: Advances lifecycle states with automatic audit ledger logging.
-
-### 4.3 Smart Dewatering Pump Console & Safety Controls (Sub-Phase 3.3)
-- **4 Operating Modes**:
-  - *Monitor Only*: View-only telemetry with locked actuators.
-  - *Operator Permission*: Human-in-the-loop requiring signed operator authorization.
-  - *Automatic*: Autonomous closed-loop under local deterministic safety interlocks.
-  - *Emergency Stop*: Immediate hard depower override.
-- **8-Gate Visual Safety Interlocks Checklist**: Real-time status for drain capacity, source water threshold, motor thermal cutoff (85°C), pipe blockage, dry run/cavitation, 3-phase grid power, and anti-replay freshness.
-- **Prominent Red E-Stop Button**: Instant actuator depower with audit ledger hash and reset latch.
-- **Live Clearance ETA**: Volumetric drainage calculation with transparent warnings when ETA $> 1\text{ hour}$.
-- **Interactive Sandbox**: Sliders to test motor overheat trip at $> 85^\circ\text{C}$ and drain overflow at $> 85\%$.
-
-### 4.4 Citizen Reporting & Public Road Status (Sub-Phase 3.4)
-- **Bilingual Crowdsource Portal**: Natural language Bangla & English text input with quick sample buttons.
-- **Instant NLP Feedback**: Real-time extraction of severity, road blockage, debris hazard, credibility score, and duplicate cluster grouping.
-- **Sanitized Public Road Status**: Safe citizen view showing passability (Passable, Caution, Impassable), debris alerts, and travel advisories with zero exposure of sensitive CCTV or pump controls.
-
-### 4.5 1-Click Hackathon Simulation Center (Sub-Phase 3.4)
-7 quick-action buttons demonstrating all core edge-case scenarios:
-- **Scenario A**: Faulty Sensor Anomaly (Spike suppressed, pump blocked).
-- **Scenario B**: Verified Hospital Road Flooding (DMCH P1 priority elevated).
-- **Scenario C**: Destination Drain Full (Pumping blocked, delay notice).
-- **Scenario D**: Operator Permission Mode Workflow (Sign command $\rightarrow$ Pump starts $\rightarrow$ ETA updates).
-- **Scenario E**: Automatic Mode & Thermal Fault (Overheating triggers emergency shutdown).
-- **Scenario F**: Power Outage & Recovery (Offline cache $\rightarrow$ Stale command rejection).
-- **Scenario G**: Debris Hazard Alert (Trash threat $\rightarrow$ Intake warning).
-
-### 4.6 Cryptographic Audit Ledger & Tamper Detection (Sub-Phase 3.4)
-- Interactive SHA-256 hash-chain browser linking $2,488+$ blocks.
-- **"Verify Entire Ledger"**: Validates entire cryptographic chain from Genesis to Head.
-- **"Simulate Ledger Tampering"**: Injects an intentional alteration into Block #43 and demonstrates instantaneous cryptographic mismatch detection in real time.
-
-### 4.7 Edge AI Vision & Blockchain Evidence Registry (Phase 3 CCTV Extension)
-- **Dhaka Synthetic Municipal CCTV Benchmark**: 500 photorealistic 640×640 CCTV frames across all 50 Dhaka locations (`LOC_001`–`LOC_050`) featuring authentic street contexts (rickshaws, roadside catchpits, narrow lanes, monsoon downpours).
-- **Edge YOLO Segmentation Network (`waterlogging_yolo26n_seg`)**: Custom trained project-owned model outputting real-time polygon masks for Shallow (2–15 cm), Knee-level (16–35 cm), and Severe (>35 cm) inundation, floating debris, inlet blockages, and stalled vehicles.
-- **Multi-Modal Sensor-Vision Fusion Engine**: Cross-validates vision depth classifications against ultrasonic Water Level Sensors (WLS) with dynamic confidence scoring; flags `POTENTIAL_WLS_SENSOR_DRIFT_OR_ACOUSTIC_LOSS` during cross-modal discrepancies.
-- **Tamper-Evident Evidence Registry**: Off-chain JPEG frames and YOLO polygon labels cryptographically anchored via SHA-256 digests into the immutable `AuditLedger` with 1-click frontend integrity verification (`GET /api/v1/audit/camera-frames/{frame_id}/verify`).
-- **Deterministic Safety Guarantee**: AI vision outputs remain strictly advisory; pumping requires operator digital signatures and passes hard deterministic hardware safety gates.
+> Demo credentials are active for evaluation/simulation (`DEMO_CREDENTIALS_ENABLED=true`). Override defaults and enforce `AUTH_COOKIE_SECURE=true` in production environments.
 
 ---
 
-## 5. Verification & Test Suite
+## 4. Verification, Tests & Benchmarks
 
-All 38 test suites pass with 100% success rate:
-```powershell
-py -3.14 -m pytest backend/tests/
-```
-Output:
+All automated suites, builds, and validators pass cleanly:
+
+| Check | Command | Verified Output |
+|---|---|---|
+| **Full Backend Suite (16 files)** | `python -m pytest backend/tests -v --tb=short` | **102 passed** (`32.14s`) |
+| **Frontend Build (`tsc -b && vite`)** | `npm.cmd --prefix frontend run build` | **PASS** (`1.47s`, 0 TypeScript errors) |
+| **Dataset Baseline & Leakage Check** | `python scripts/validate_synthetic_datasets.py datasets` | **PASS** (`20` CSVs, `1,214,992` rows, zero target leakage) |
+| **SHA-256 Audit Ledger CLI** | `python scripts/verify_audit_ledger.py --source db` | **PASS** (`2,628+` chained blocks, unbroken Genesis-to-Head integrity) |
+
+### Test Coverage Highlights
+- `test_agent_copilot.py`: SOP RAG retrieval precision, Civic vs Operator RBAC isolation, bilingual EN/বাংলা/Banglish mirroring, mocked Gemini Function Calling, ONNX schema check, What-If forecast, SSE stream, payload compaction (`>= 35%` reduction), 0-token semantic cache, output safety guardrails, `768px` Vision resize, and `/api/v1/agent/transcribe`.
+- `test_closed_loop_state_sync.py`: End-to-end citizen report -> operator `VERIFY_AND_CREATE_INCIDENT` -> Live Map `Severe` & Priority Queue -> Pump `STOP` drain (`3.5 cm`) -> Live Map `Normal` & Copilot live depth sync.
+- `test_vision_pipeline.py`, `test_mcp_server.py`, `test_auth_rbac.py`, `test_local_controller.py`, `test_edge_simulator.py`, `test_dewatering_queue.py`, `test_simulation_demo.py`, `test_localization_completeness.py`, `test_government_ux_and_tour.py`, `test_audit_cli.py`, `test_api_integration.py`.
+
+---
+
+## 5. Repository Structure
+
 ```text
-======================= 38 passed, 3 warnings in 5.90s =======================
-backend/tests/test_api_integration.py ..........  [ 26%]
-backend/tests/test_audit_cli.py ....              [ 36%]
-backend/tests/test_camera_gateway.py ....         [ 47%]
-backend/tests/test_edge_simulator.py .......      [ 65%]
-backend/tests/test_local_controller.py .....      [ 78%]
-backend/tests/test_suite.py ........              [100%]
+Urban Water-logged AI/
+├── backend/
+│   ├── app/
+│   │   ├── api/v1/              # FastAPI routers (agent, map, incidents, pumps, operator, reports, cameras, audit, mcp)
+│   │   ├── data/                # 11 Municipal DNCC/DSCC/DWASA SOP directives (JSON)
+│   │   ├── models/              # SQLAlchemy ORM + saved ML/ONNX weights (best.onnx)
+│   │   └── services/            # Modular Copilot, Planner, Token Optimizer, Tools, Sync, Safety, Audit, Fusion
+│   └── tests/                   # 16 pytest suites (102 verified test cases)
+├── frontend/
+│   └── src/
+│       ├── components/          # Live Map, Copilot Drawer + MessageCard, Pump Console, Resilient IoT/Camera Fleet
+│       ├── hooks/               # Unified useVoiceDictation hook (Web Speech + MediaRecorder fallback)
+│       └── lib/                 # Dual-path API client (Vercel proxy + Render fallback) & Copilot launcher
+├── datasets/                    # 20 baseline synthetic Dhaka benchmark CSVs (1,214,992 rows)
+├── storage/                     # Off-chain camera benchmark frames (media hashes anchored in AuditLedger)
+├── docs/                        # Architecture, model cards, hardware safety guide & honest limitations
+├── render.yaml                  # Render Python 3.12 deployment blueprint
+└── vercel.json                  # Vercel SPA + /api/* reverse proxy config
 ```
-
-Frontend production build check:
-```powershell
-cd frontend; npm.cmd run build
-```
-Output: `PASS` (Built in 1.03s, 0 errors, 0 warnings).
-
-Dataset baseline validation:
-```powershell
-py -3.14 scripts/validate_synthetic_datasets.py datasets
-```
-Output: `PASS` (20 CSV files, 1,214,992 total rows, zero target leakage, valid audit chain).
 
 ---
 
-## 6. Complete Documentation Index
+## 6. Documentation Index
 
-- [docs/DEMO_SCRIPT.md](file:///docs/DEMO_SCRIPT.md) — 5-minute hackathon judge walkthrough script.
-- [docs/ARCHITECTURE.md](file:///docs/ARCHITECTURE.md) — Complete system architecture specification.
-- [docs/HARDWARE_GUIDE.md](file:///docs/HARDWARE_GUIDE.md) — Physical sensor, electrical, and pump wiring guide.
-- [docs/HONEST_LIMITATIONS.md](file:///docs/HONEST_LIMITATIONS.md) — Boundary disclosure and simulation benchmark notice.
-- [docs/MODEL_CARD.md](file:///docs/MODEL_CARD.md) — Supervised ML classifier model card.
-- [docs/VISION_MODEL_CARD.md](file:///docs/VISION_MODEL_CARD.md) — Edge YOLO segmentation model card (`waterlogging_yolo26n_seg`).
-- [docs/DATASET_CARD.md](file:///docs/DATASET_CARD.md) — Synthetic dataset foundation card.
-- [docs/SYNTHETIC_VISION_DATASET_CARD.md](file:///docs/SYNTHETIC_VISION_DATASET_CARD.md) — Dhaka synthetic CCTV benchmark dataset card (500 frames, 50 locations).
-- [PROJECT_CHECKPOINT.md](file:///PROJECT_CHECKPOINT.md) — Comprehensive implementation checkpoint log.
-- [PROJECT_PHASES.md](file:///PROJECT_PHASES.md) — Granular project execution roadmap.
-
----
-
-## 7. Mandatory Project Rules & Ethical Standards
-
-1. **Simulation Benchmark**: All current data is causal synthetic benchmark data reflecting authentic Dhaka geography. It must never be represented as physically measured historical telemetry.
-2. **Local Safety Interlocks**: AI models never actuate high-power physical pumps without passing through local deterministic hardware interlocks.
-3. **Electrical Reality**: A 12V 7Ah backup battery powers microcontrollers and modems during blackouts, but physically locks out 3-phase high-power pumps.
-4. **Anti-Replay Rule**: On power recovery, all stale commands issued during outages are purged immediately.
-5. **Off-Chain Media**: Raw camera video frames remain strictly off-chain; only SHA-256 hashes and structured labels enter the immutable audit ledger.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Complete system architecture & safety design.
+- [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) — Live demonstration & walkthrough guide.
+- [docs/HONEST_LIMITATIONS.md](docs/HONEST_LIMITATIONS.md) — `Simulation Benchmark` disclosures and hardware boundaries.
+- [docs/HARDWARE_GUIDE.md](docs/HARDWARE_GUIDE.md) — Ultrasonic WLS, DLS drain sensors, 12V battery & 3-phase pump wiring spec.
+- [docs/MODEL_CARD.md](docs/MODEL_CARD.md) — Tabular ML flood classifier & XAI attribution card.
+- [docs/VISION_MODEL_CARD.md](docs/VISION_MODEL_CARD.md) — Edge YOLO segmentation (`waterlogging_yolo26n_seg` / ONNX) card.
+- [docs/DATASET_CARD.md](docs/DATASET_CARD.md) — 1.21M-row causal synthetic Dhaka benchmark dataset card.
+- [docs/SYNTHETIC_VISION_DATASET_CARD.md](docs/SYNTHETIC_VISION_DATASET_CARD.md) — 500-frame synthetic CCTV dataset card.
+- [docs/ROLE_BASED_SIMULATION_DEMO.md](docs/ROLE_BASED_SIMULATION_DEMO.md) — Isolated multi-persona simulation sandbox guide.
+- [PROJECT_CHECKPOINT.md](PROJECT_CHECKPOINT.md) — Timestamped engineering & validation checkpoint log (`CP-001`–`CP-069`).
+- [PROJECT_PHASES.md](PROJECT_PHASES.md) — Three-phase engineering roadmap.
 
 ---
 
-*Urban Water-logged AI — Built with precision for Dhaka's urban resilience.*
+## 7. Mandatory Safety & Ethical Guardrails
+
+1. **Simulation Benchmark Disclosure:** All tabular (`1,214,992` rows) and CCTV vision (`500` frames) datasets are causal synthetic benchmarks reflecting Dhaka's real coordinates and corridors. Metrics (`Simulation Benchmark`) must never be presented as physically measured municipal telemetry.
+2. **Advisory-Only AI:** Neither the Agentic Copilot nor ML/Vision models can directly actuate a physical pump or bypass the **12 deterministic hardware safety interlocks**.
+3. **Electrical Isolation:** A `12V 7Ah` backup battery sustains microcontrollers and LoRa/4G modems during power blackouts, while physically locking out 3-phase `15–37 kW` dewatering pumps.
+4. **Power-Recovery Anti-Replay:** On grid restoration, stale pump commands queued during outages (`> 300s`) are rejected and safety gates re-evaluated.
+5. **Off-Chain Privacy & Integrity:** Raw CCTV/citizen images stay off-chain; only SHA-256 digests and structured metadata enter the tamper-evident `AuditLedger`.
