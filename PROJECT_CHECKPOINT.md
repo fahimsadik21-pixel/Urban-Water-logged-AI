@@ -1,5 +1,100 @@
 # Urban Water-logged AI Project Checkpoint
 
+Last updated: 2026-12-08 21:14, Asia/Dhaka
+
+Checkpoint ID: `CP-056-PRODUCTION-LIVE-VERIFIED`
+
+## Current Phase and Step
+
+Phase 3 Production Deployment — Both Frontend (Vercel) and Backend (Render) verified live on commit `6f44e4a`.
+
+## Work Completed
+
+1. **GitHub Push (`origin/main`) Verified**:
+   - All changes committed & pushed cleanly to `https://github.com/fahimsadik21-pixel/Urban-Water-logged-AI.git` (`6f44e4a`).
+2. **Frontend Live Production Verified (`https://urban-water-logged-ai.vercel.app`)**:
+   - `GET /` -> `200` (`1.113s`), instant non-blocking startup via optimistic cached session state + background `/health` warmup (`AuthContext.tsx`).
+   - `GET /docs` -> `200` (`0.380s`, React `LiveDocsModule` SPA with Team AI Crasher DIU contacts & portraits).
+   - `GET /favicon.svg` -> `200` (`0.443s`, Hydro-Radar Shield SVG).
+   - `GET /team/{ashikur_rahaman.png,farhan_mahamud.png,fahim_sadik.jpg,farhan_jibon.jpg,fariha_safa.jpg}` -> all `200` (`0.197s–0.870s`).
+3. **Backend Live Production Verified (`https://urban-water-logged-ai-backend.onrender.com` & Vercel `/api/v1/*` proxy)**:
+   - `GET /health` -> `200` (`0.592s`, `{"status":"HEALTHY"}`).
+   - `GET /openapi.json` -> `200` (`0.453s`), `96` paths active including `['/api/v1/mcp/manifest', '/api/v1/mcp/tools', '/api/v1/mcp/rpc']`.
+   - All 4 demo role logins (`civic`, `analyst`, `operator`, `admin`) -> `200` (`0.297s–0.384s`).
+   - `GET /api/v1/mcp/manifest` -> `200` (`0.125s` direct Render, `0.633s` via Vercel proxy).
+   - `GET /api/v1/cameras/frames` -> `200` (`0.130s`).
+   - `GET /api/v1/cameras/frames/FRM_LOC_001_04/image` -> `200 image/jpeg` (`92,050 B`, `0.181s` direct Render, `0.574s` via Vercel proxy).
+   - `POST /api/v1/cameras/frames/FRM_LOC_001_04/analyze` -> `200` (`0.162s` / `0.146s` cached); note Render runs deterministic CV fallback (`"model_loaded":false`) because `requirements.txt` omits heavy `ultralytics`/PyTorch for Render Free Tier memory limits, whereas local runtime executes full `YOLO26n-seg` (`best.pt`).
+   - `GET /api/v1/incidents/` -> `200` (`2.665s` Render, `0.417s` Vercel proxy).
+   - `GET /api/v1/devices/health` -> `200` (`0.138s` Render, `0.378s` Vercel proxy).
+   - `GET /api/v1/map/layers` -> `200` (`2.763s`).
+
+## Files Created or Changed
+
+- Modified: `PROJECT_CHECKPOINT.md` (`CP-056-PRODUCTION-LIVE-VERIFIED`).
+
+## Commands & Validation Results
+
+- Live verification Python suite across Render & Vercel endpoints: **PASS** (all tested routes `200 OK`).
+- Local pytest regression (unchanged since `CP-053` / `6f44e4a` UI checks): `test_government_ux_and_tour.py` + `test_localization_completeness.py` (`7 passed`), `validate_synthetic_datasets.py` (**PASS**, 20 CSVs, 1,214,992 rows), `validate_vision_dataset.py` (**PASS**, 500 images, 500 labels).
+
+## Known Limitations
+
+- Render Free Tier omits `ultralytics`/PyTorch from `requirements.txt`, so live cloud `/cameras/frames/{id}/analyze` returns deterministic fallback (`"model_loaded":false`); full `YOLO26n-seg` mask segmentation runs in local Python runtime with `ultralytics` installed.
+
+## Resume From Here
+
+1. Production frontend (`https://urban-water-logged-ai.vercel.app`) and backend (`https://urban-water-logged-ai-backend.onrender.com`) are both live and verified. Future work can focus on optional Render paid/heavy runtime upgrade if cloud YOLO mask inference is desired alongside local execution.
+
+---
+
+# Urban Water-logged AI Project Checkpoint (Previous)
+
+Last updated: 2026-12-08 21:03, Asia/Dhaka
+
+Checkpoint ID: `CP-055-GITHUB-PUSH-AND-VERCEL-LIVE`
+
+## Current Phase and Step
+
+Phase 3 Deployment — Committed & pushed `6f44e4a` to `origin/main`; Vercel live verified; awaiting Render backend deploy trigger (`Manual Deploy` or Chrome remote debugging).
+
+## Work Completed
+
+1. **GitHub Push (`origin/main`)**:
+   - Committed 1,042 changed files (including Hydro-Radar Shield UI/logo rollout, Watch Demo Video removal, Team AI Crasher portraits/emails, `AuthContext.tsx` instant startup, `vercel.json` `/docs` SPA fix, `routes_camera.py` cache, and 500 un-ignored `storage/camera_frames/synthetic_benchmark/` images+labels) in commit `6f44e4a` and pushed cleanly to `https://github.com/fahimsadik21-pixel/Urban-Water-logged-AI.git`.
+2. **Vercel Live Production Verified (`https://urban-water-logged-ai.vercel.app`)**:
+   - `GET /` -> `200` (`1.113s`)
+   - `GET /docs` -> `200` (`0.380s`, React `LiveDocsModule` HTML instead of Swagger proxy)
+   - `GET /favicon.svg` -> `200` (`0.443s`, `fav-shield` SVG)
+   - `GET /team/{ashikur_rahaman.png,farhan_mahamud.png,fahim_sadik.jpg,farhan_jibon.jpg,fariha_safa.jpg}` -> all `200` (`0.197s–0.870s`)
+3. **Render Backend Diagnosis (`https://urban-water-logged-ai-backend.onrender.com`)**:
+   - Render is still serving an older pre-`f7c7b65` commit (`93` OpenAPI paths vs `96` locally; `/api/v1/mcp/manifest` -> `404`, `/api/v1/cameras/frames/FRM_LOC_001_04/image` -> `404`, `/api/v1/incidents/` -> `200` in `17.592s`).
+   - All 4 demo logins (`civic`, `analyst`, `operator`, `admin`), `/api/v1/devices/health` (`200`, `0.165s`), `/api/v1/map/layers` (`200`, `3.015s`), and `/api/v1/cameras/frames` (`200`, `0.701s`) succeed, confirming the service is up on the stale deploy.
+   - Automated browser check on `https://dashboard.render.com` stopped because Chrome remote debugging (`DevToolsActivePort`) is not active (`Test-Path "$env:LOCALAPPDATA\Google\Chrome\User Data\DevToolsActivePort"` returned `False`).
+
+## Files Created or Changed
+
+- Modified & Committed in `6f44e4a`: 1,042 files (UI/assets/config/backend + `storage/camera_frames/synthetic_benchmark/**`).
+- Updated locally after `6f44e4a`: `PROJECT_CHECKPOINT.md`.
+
+## Commands & Validation Results
+
+- `git push origin main` (`d6203e4..6f44e4a`): **PASS** (`exit code 0`).
+- Live Vercel URL checks (`/` `/docs` `/favicon.svg` `/team/*`): **PASS** (`200 OK`).
+- Live Render URL checks (`/health`, 4 demo logins, `/devices/health`, `/map/layers`): **PASS** on stale commit; `/api/v1/mcp/manifest` (`404`) and `/api/v1/cameras/frames/FRM_LOC_001_04/image` (`404`) confirm Render has not yet deployed `6f44e4a`.
+
+## Blockers & Known Limitations
+
+- Cannot access Render Dashboard from CLI (`RENDER_*` env vars not present) or Chrome DevTools (`chrome://inspect/#remote-debugging` disabled / no `DevToolsActivePort`).
+
+## Resume From Here
+
+1. Once the user either enables `chrome://inspect/#remote-debugging` in Chrome OR clicks **Manual Deploy -> Deploy latest commit (`6f44e4a`)** on `https://dashboard.render.com` (`urban-water-logged-ai-backend`), verify live Render `/openapi.json` (96 paths with `/api/v1/mcp/*`), `/api/v1/cameras/frames/FRM_LOC_001_04/image` (`200 image/jpeg`), `POST /analyze`, and `/incidents/` latency, then update `PROJECT_CHECKPOINT.md` and push the checkpoint commit.
+
+---
+
+# Urban Water-logged AI Project Checkpoint (Previous)
+
 Last updated: 2026-12-02 05:00, Asia/Dhaka
 
 Checkpoint ID: `CP-054-TEAM-AI-CRASHER-AVATARS-AND-CONTACTS`
