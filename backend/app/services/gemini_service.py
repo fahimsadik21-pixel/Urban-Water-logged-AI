@@ -325,6 +325,12 @@ class GeminiVisionService:
                 try:
                     resp = client.post(url, json=payload)
                     if resp.status_code != 200:
+                        err_msg = ""
+                        try:
+                            err_msg = (resp.json().get("error") or {}).get("message", "")[:90]
+                        except Exception:
+                            pass
+                        TokenMetricsTracker.set_gemini_status(f"audio {model_name}: HTTP {resp.status_code} {err_msg}".strip())
                         continue
                     data = resp.json()
                     usage = data.get("usageMetadata") or {}

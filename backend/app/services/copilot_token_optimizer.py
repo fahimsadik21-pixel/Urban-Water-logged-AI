@@ -26,6 +26,8 @@ from typing import Any
 class TokenMetricsTracker:
     """In-memory observability metrics for token usage and Edge AI savings."""
 
+    _last_gemini_status: str = "untested"
+
     _lock_state: dict[str, int] = {
         "total_requests": 0,
         "cache_hits": 0,
@@ -57,6 +59,10 @@ class TokenMetricsTracker:
         cls._lock_state["estimated_tokens_saved"] += max(0, int(saved_tokens))
 
     @classmethod
+    def set_gemini_status(cls, status_text: str) -> None:
+        cls._last_gemini_status = (status_text or "unknown")[:180]
+
+    @classmethod
     def snapshot(cls) -> dict[str, Any]:
         used = cls._lock_state["total_prompt_tokens"] + cls._lock_state["total_completion_tokens"]
         saved = cls._lock_state["estimated_tokens_saved"]
@@ -66,6 +72,7 @@ class TokenMetricsTracker:
             **cls._lock_state,
             "total_tokens_used": used,
             "savings_percent": pct,
+            "last_gemini_status": cls._last_gemini_status,
         }
 
 

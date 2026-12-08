@@ -157,6 +157,7 @@ class AgentCopilotService:
                             }
                             resp = client.post(url, json=payload)
                             if resp.status_code in {429, 404, 503}:
+                                TokenMetricsTracker.set_gemini_status(f"{model_name}: HTTP {resp.status_code}")
                                 logger.warning(
                                     "Gemini model %s returned HTTP %s; trying next candidate.",
                                     model_name,
@@ -164,6 +165,12 @@ class AgentCopilotService:
                                 )
                                 break
                             if resp.status_code != 200:
+                                err_msg = ""
+                                try:
+                                    err_msg = (resp.json().get("error") or {}).get("message", "")[:90]
+                                except Exception:
+                                    pass
+                                TokenMetricsTracker.set_gemini_status(f"{model_name}: HTTP {resp.status_code} {err_msg}".strip())
                                 logger.warning("Gemini model %s failed (%s).", model_name, resp.status_code)
                                 break
 
@@ -210,6 +217,7 @@ class AgentCopilotService:
                                             "routing": "GEMINI_COMPACTED_TOOLS",
                                         },
                                     }
+                                    TokenMetricsTracker.set_gemini_status(f"OK ({model_name})")
                                     TokenMetricsTracker.record(
                                         mode="GEMINI_AGENT",
                                         prompt_tokens=sum_prompt_tok,

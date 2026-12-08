@@ -93,7 +93,7 @@ class Settings(BaseModel):
     DATA_STALENESS_CRITICAL_SECONDS: int = 1800
 
     # Gemini AI (Advisory-only; backend env only; never logged or exposed to client)
-    GEMINI_API_KEY: str | None = os.getenv("GEMINI_API_KEY", None)
+    GEMINI_API_KEY: str | None = (os.getenv("GEMINI_API_KEY") or "").strip().strip("'\"") or None
 
     # Storage paths
     STORAGE_DIR: Path = BASE_DIR / "storage"
